@@ -9,8 +9,8 @@ Say what you found and where, the version, the steps to reproduce it, and what a
 ## What to expect
 
 - You get a first answer within <7 days>, and news until the problem is fixed or closed.
-- Fixes ship in <the latest release>. Older versions don't get them.
-- The fix is published as a security advisory that credits you, unless you'd rather not be named.
+- <Fixes ship in the latest release. Older versions don't get them.>
+- <The fix is published as a security advisory that credits you, unless you'd rather not be named.>
 - There is no bug bounty.
 
 ## In scope

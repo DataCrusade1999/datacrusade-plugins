@@ -93,24 +93,26 @@ Templates work once they are on the default branch. Issue forms apply on the web
 
 Every public repo gets one, however small. Without it, whoever finds a hole has to choose between saying nothing and telling everyone.
 
-1. **See what is there:** `SECURITY.md` in the root, `.github/` or `docs/`, and whether private reports are on:
+1. **See what applies now.** GitHub also counts a policy in `.github/` or `docs/`, and one the repo gets from its owner's `.github` repo:
 
    ```bash
+   gh api graphql -F owner="{owner}" -F name="{repo}" --jq .data.repository.securityPolicyUrl -f query='
+     query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { securityPolicyUrl } }'
    gh api "repos/{owner}/{repo}/private-vulnerability-reporting" --jq .enabled
    ```
 
-   Look for an owner-wide one too: `gh api "repos/<owner>/.github/contents" --jq '.[].name'`. A repo without its own policy shows that one, and a new file here would replace it. If there is a policy, start from it and keep the promises its owner made.
+   If there is a URL, a policy exists. Improve it in the file where it is and keep the promises its owner made; a second file would hide it or be hidden by it. If it comes from the owner's `.github` repo, it already covers this repo, so ask before giving this one its own.
 2. **Turn private reports on**, with the user's yes. The policy links to them, and a dead link sends people to a public issue:
 
    ```bash
    gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"
    ```
 
-   Then run the check from step 1 again. **If it doesn't say `true`** (a private repo, no admin rights, or the user said no), private reports don't work here. Ask the user which contact to name, and put it in place of the whole "Report it privately" sentence, button included. Skip the issue chooser link in step 4. Without a contact, don't add the policy yet: it would tell people to stay quiet and give them nowhere to go. Never put in an email address that you found somewhere.
-3. **Copy `assets/SECURITY.md`** to the root and fill in every `<...>` from the repo, not from imagination:
+   Then check again. **If the answer isn't `true`** (a private repo, no admin rights, or the user said no), ask the user which contact to name. Put it in place of the whole "Report it privately" sentence, button included, and leave out the advisory line and the link in step 4. Without a contact, don't add a policy yet: it would tell people to stay quiet and give them nowhere to go. Never use an email address that you found somewhere.
+3. **If there is no policy, copy `assets/SECURITY.md`** to the root. Settle every `<...>` with the repo or the user, not from imagination:
    - **In scope** names real parts: the packages it publishes, the sites it runs, its release workflows.
    - **Reply time** is one the owner can keep on a bad week. Ask them; 7 days suits one person.
-   - **Versions:** "the latest release" is the honest answer for most projects. Add a table only if older versions really get fixes.
+   - **Versions:** only the latest release is the honest answer for most projects. If older versions really get fixes, say which.
    - **No bounty, no promise of a fix date**, unless the owner says so.
 4. **Point to it** from the README. If the repo has issue forms, also add it to the issue chooser in `.github/ISSUE_TEMPLATE/config.yml`, so nobody files a hole as a bug:
 
@@ -121,7 +123,7 @@ Every public repo gets one, however small. Without it, whoever finds a hole has 
        about: Report it privately. Please don't post security problems in public.
    ```
 
-Before you finish, check that no `<` placeholder is left in either file.
+Before you finish, check that no `<...>` is left in either file.
 
 ## 6. Roadmap file
 
