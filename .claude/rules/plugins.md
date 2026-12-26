@@ -1,0 +1,18 @@
+---
+paths:
+  - plugins/**
+  - .claude-plugin/**
+---
+
+# `plugins/`
+
+`docs/publishing.md` is the guide for adding, changing and submitting a plugin. Follow it. These are the rules that get broken most easily.
+
+- **Version:** a plugin that changed since its last release needs a higher `version` in its `plugin.json`, once per release. *(Checked by `scripts/check.mjs`.)*
+- **Name:** a published plugin's `name` never changes. People who installed it would lose it. A new one also goes into `names` in `.github/foreman.json`, so that the owner can ask for its release by name.
+- **README and `PRIVACY.md`** say everything the plugin runs, sends, reads and changes. A new `gh` command that changes a setting belongs in both, in the same pull request. The README is the public listing.
+- **Words the directory refuses:** install steps, sign-in commands, `$` variables, hook names, and the names of settings files and of files with instructions for Claude. *(Checked by `scripts/check.mjs`, as `REFUSED`.)* Reword; don't loosen the check. Foreman Guard is exempt, as `HUB_ONLY`, because it isn't meant for the directory.
+- **Skills:** say why a step matters, keep `SKILL.md` short, and put detail in `references/`. Every command in one was run once against a real repo, or looked up in the current documentation.
+- **Hooks** do nothing in a repo that didn't ask for them. A hook that blocks says what to do instead.
+- **Foreman Guard:** `node --test plugins/foreman-guard/scripts/guard.test.mjs` after every change. A gap that a review finds gets a line in the tests. `.claude/settings.json` runs the same script in this repo, so keep its hooks the same as `hooks/hooks.json`.
+- Check with `node scripts/check.mjs` and `claude plugin validate plugins/<name> --strict`.
