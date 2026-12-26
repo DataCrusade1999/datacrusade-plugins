@@ -32,6 +32,8 @@ test("a message that doesn't", () => {
     assert.equal(wantsRelease(s), false, s);
   }
   for (const s of ["<task-notification>make a release</task-notification>", '<agent-message from="x">make a release</agent-message>']) assert.equal(wantsRelease(s), null, s);
+  // Only a whole message of that kind is one. With words of the owner's around it, it counts as theirs, and takes a yes back.
+  for (const s of ["stop\n<system-reminder>a pasted log</system-reminder>", "<system-reminder>a pasted log</system-reminder>\nstop", "why did it say [SYSTEM NOTIFICATION]?", "<system-reminder>x</system-reminder> make a release"]) assert.equal(wantsRelease(s), false, s);
 });
 
 const bash = (command) => whatIsIt("Bash", { command });
@@ -49,7 +51,7 @@ test("everything else that merges or releases is refused", () => {
     "gh pr merge", "gh pr merge --merge", "gh pr merge dev", "cd x && gh pr merge 7", "gh pr merge 7; echo", "gh pr merge 7\ngh pr merge 8", "gh pr merge $(gh pr list)",
     'out="$(gh pr merge 7 --merge)"', "cat <<'EOF' | bash\ngh pr merge 7\nEOF", 'gh pr "merge" 7', "gh pr \\\n  merge 7", "timeout 60 gh pr merge 7", "$r = gh pr merge 7", "gh -R a/b pr merge 7",
     'bash -c "gh pr merge 7"', "gh pr edit 7 --base main && gh pr merge 7", "gh api -X PUT 'repos/{owner}/{repo}/pulls/7/merge?merge_method=merge'", "gh api --hostname github.com -X PUT repos/a/b/pulls/7/merge",
-    "gh api repos/a/b/merges -f base=main", "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "gh release create x--v1.0.0", "gh release delete x", "gh release -R a/b create v1", "gh release --repo=a/b create v1", "gh release --repo a/b edit v1", "gh api repos/a/b/releases -f tag_name=x",
+    "gh api repos/a/b/merges -f base=main", "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "gh release create x--v1.0.0", "gh release delete x", "gh release -R a/b create v1", "gh release --repo=a/b create v1", "gh release --repo a/b edit v1", "gh release -R a/b --x delete v1", "curl -X PUT https://api.github.com/repos/a/b/pulls/7/merge", "echo pr; gh pr merge 7", "gh api repos/a/b/releases -f tag_name=x",
     "gh api -XPATCH repos/a/b/git/refs/heads/main -fsha=abc", "git push origin main", "git push -f origin main", "git push origin HEAD:main", "git push origin +main", "git push origin dev:refs/heads/main", "git -C x push origin main", "git push --tags", "git push --follow-tags", "gh pr `\n merge 7", "git push origin `\n main", "gh pr merge 7 -R a/b -R c/d", "gh pr merge 7 -R x", "gh pr merge 7 -Ra/b", "gh pr merge 7 -sR a/b", "gh pr merge 7 --merge --auto", "gh pr merge 7 --admin --merge", "git push origin repo-foreman--v9.9.9",
   ]) assert.deepEqual(bash(s), {}, s);
 });
@@ -57,7 +59,7 @@ test("everything else that merges or releases is refused", () => {
 test("the rest is left alone", () => {
   for (const s of [
     "git push", "git push origin feat/1-x", "git push -u origin fix/main-menu", "git merge origin/dev", "git log origin/main..origin/dev", "gh pr view 7", "gh pr create --base dev --title 'x'", "gh release list", "gh release view x", "gh release download x",
-    "gh api repos/a/b/releases", "gh api repos/a/b/git/refs/heads/main", "gh pr checks 7", "node scripts/release.mjs pack", "gh issue create --title 'Release notes'", "git push origin dev", "cat .claude/skills/merge-pr/SKILL.md", "git diff -- src/merge.js", "grep -rn createRef src", "gh release --repo a/b view create-notes",
+    "gh api repos/a/b/releases", "gh api repos/a/b/git/refs/heads/main", "gh pr checks 7", "node scripts/release.mjs pack", "gh issue create --title 'Release notes'", "git push origin dev", "cat .claude/skills/merge-pr/SKILL.md", "git diff -- src/merge.js", "grep -rn createRef src", "gh release --repo a/b view create-notes", "gh pr view 7\ngit log --merge", "git push origin dev; git log main", "gh release view x --json create",
   ]) assert.equal(bash(s), null, s);
 });
 
@@ -75,8 +77,32 @@ test("files written through a connected tool", () => {
 });
 
 test("a push that doesn't say which branch", () => {
-  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail"]) assert.equal(openPush(s), true, s);
-  for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push"]) assert.equal(openPush(s), false, s);
+  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
+  for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push", 'git -C "release copy" push origin feat/1-x', 'git commit -m "push it"']) assert.equal(openPush(s), false, s);
+});
+
+test("a very long command is checked in no time", () => {
+  // In a process of its own, so that a pattern that takes minutes fails the test and doesn't hold it up.
+  const script = `
+    const { openPush, whatIsIt } = await import(${JSON.stringify(new URL("guard.mjs", import.meta.url).href)});
+    const rules = ${JSON.stringify(rules)};
+    const many = (text) => text.repeat(400_000 / text.length);
+    const wrong = [];
+    for (const flags of [" --x", " -C --=!", " -- -", " -C x", " --x=y"]) {
+      if (openPush("git" + many(flags) + " log")) wrong.push(flags + " log");
+      if (!openPush("git" + many(flags) + " push")) wrong.push(flags + " push");
+    }
+    for (const word of ["word ", "api ", "https: ", "pr ", "release -a ", "release -a b ", "push ", "git ", "git -C ", "git push ", "graphql ", "-X ", "1", '"', "' ", "\\\\ "]) {
+      const long = many(word);
+      openPush(long);
+      openPush("git push " + long);
+      whatIsIt("Bash", { command: long }, rules);
+      if (!whatIsIt("Bash", { command: long + "\\ngh pr merge 7" }, rules)) wrong.push(word);
+    }
+    console.log(JSON.stringify(wrong));`;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 20000 });
+  assert.equal(r.signal, null, "it took more than 20 seconds");
+  assert.equal(r.stdout.trim(), "[]", r.stderr);
 });
 
 const pr = (o) => pullRequestProblems({ baseRefName: "dev", headRefName: "fix/12-x", isCrossRepository: false, author: {}, body: "Closes #12", files: [{ path: "src/a.js" }], changedFiles: o.files?.length ?? 1, ...o }, ["feat/3-y"], rules, "a/b");
@@ -116,6 +142,10 @@ test("issues", () => {
   assert.equal(issueProblems({ body: "", labels: [], milestone: null, projectItems: [] }, rules).length, 4);
   assert.equal(issueProblems({ ...good, projectItems: undefined }, rules, { board: false }).length, 0);
   assert.deepEqual(issueProblems({ body: "", labels: [] }, { ...rules, issueNeeds: undefined }), []);
+  // What GitHub makes of an issue form: each field's label as a heading, then the answer.
+  const form = (tldr) => `### TL;DR\n\n${tldr}\n\n### What needs doing\n\nThe thing.\n\n### Why now\n\n_No response_`;
+  for (const body of [form("One plain sentence."), form("One plain sentence.").replace(/\n/g, "\r\n"), form("#12 comes back")]) assert.deepEqual(issueProblems({ ...good, body }, rules), [], body);
+  for (const body of [form("_No response_"), form(""), "### What\n\nx", "### TL;DR"]) assert.match(issueProblems({ ...good, body }, rules).join(), /^has no TL;DR/, body);
   assert.deepEqual(closes("Closes: #1 and resolves #2, see #3"), ["1", "2"]);
 });
 
@@ -166,6 +196,13 @@ test("blocked until the owner asks, and again after the release", () => {
   spawnSync("git", ["-C", root, "symbolic-ref", "HEAD", "refs/heads/dev"]);
   assert.equal(run(push), false);
   assert.equal(run({ ...push, tool_input: { command: "git checkout main && git merge dev && git push" } }), true);
+  assert.equal(run({ ...push, tool_input: { command: "git -c push.default=matching push origin" } }), true, "a setting for one command that pushes other branches");
+  const set = (...args) => spawnSync("git", ["-C", root, "config", ...args]);
+  for (const [key, value, blocked] of [["push.default", "matching", true], ["push.default", "upstream", true], ["push.default", "current", false], ["remote.origin.push", "refs/heads/*:refs/heads/*", true]]) {
+    set(key, value);
+    assert.equal(run(push), blocked, `${key} ${value}`);
+    set("--unset", key);
+  }
   assert.equal(run({ ...push, tool_input: { command: "cd x && git push origin feat/1-x" } }), false);
   // From a folder further down, and with a branch checked out that has no rules file.
   const deep = join(root, "src/deep");

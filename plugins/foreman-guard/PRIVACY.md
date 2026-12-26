@@ -10,6 +10,7 @@ In a repo that has a `.github/foreman.json`, a script on your computer reads:
 
 - each message you type to Claude Code, only to see whether it asks for a release,
 - each command that Claude is about to run, only to see whether it would merge or release,
+- from git on your computer, the checked-out branch, the addresses of the remotes and the settings for pushing,
 - from GitHub, the pull requests and issues that the rules are about.
 
 In any other repo it only looks whether that file is there, or on the repo's default branch, `dev` or `develop` if a message or a command mentions something like a merge or a release. It keeps nothing.

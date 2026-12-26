@@ -126,7 +126,7 @@ Every public repo gets one, however small. Without it, whoever finds a hole has 
    ```
 
    Then check again. **If the answer isn't `true`** (not available, no admin rights, or the user said no), ask the user which contact to name. Put it in place of the whole "Report it privately" sentence, button included, and leave out the advisory line and the link in step 4. Without a contact, don't add a policy yet: it would tell people to stay quiet and give them nowhere to go. Never use an email address that you found somewhere.
-3. **Copy `assets/SECURITY.md`** to the root. Settle every `<...>` with the repo or the user, not from imagination:
+3. **If there is no policy yet, copy `assets/SECURITY.md`** to the root. Settle every `<...>` with the repo or the user, not from imagination:
    - **In scope** names real parts: the packages it publishes, the sites it runs, its release workflows.
    - **Reply time** is one the owner can keep on a bad week. Section 5 of `interview.md` has the question.
    - **Versions:** only the latest release is the honest answer for most projects. If older versions really get fixes, say which.

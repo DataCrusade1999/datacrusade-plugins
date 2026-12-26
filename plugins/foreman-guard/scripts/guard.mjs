@@ -69,37 +69,80 @@ const request = (rules) => {
 
 /** true: the owner asks for a release. false: they said something else. null: nobody typed this. */
 export function wantsRelease(prompt, rules) {
-  if (/<(task-notification|agent-message|cross-session-message|system-reminder)\b|\[SYSTEM NOTIFICATION/i.test(prompt)) return null;
+  // The whole message has to be one: words around a pasted one are the owner's, and may take a yes back.
+  if (/^\s*(?:\[SYSTEM NOTIFICATION|<(task-notification|agent-message|cross-session-message|system-reminder)\b[^]*<\/\1>\s*$)/i.test(prompt)) return null;
   return request(rules).test(prompt.replace(/<(ide_\w+)>[^]*?<\/\1>/g, " ").replace(/’/g, "'").replace(/[ \t]+/g, " ").trim().toLowerCase());
 }
 
 // ---------------------------------------------------------------- What a command does
 
-/** Read with quotes, backslashes and backticks taken out, so that they can't hide a word. */
+// A hook that runs out of time lets the command through, so everything here goes over the command once: no pattern may
+// start again at every word of a long one.
+
+/** Without quotes, backslashes and backticks, so that they can't hide a word. */
+const plain = (command) => command.replace(/[`\\]\r?\n|["'`^\\]/g, "");
+
+/** Whether `then` comes somewhere after the first `first`. */
+const follows = (text, first, then) => {
+  const m = first.exec(text);
+  return m !== null && then.test(text.slice(m.index + m[0].length));
+};
+
+/** `release create` and the like, also with flags in between, which may have a value. */
+function changesRelease(text) {
+  const words = text.split(/\s+/);
+  const verb = /^(create|edit|delete|upload)\b/;
+  for (let i = 0; i < words.length; i++) {
+    if (!/\brelease$/.test(words[i])) continue;
+    while (words[i + 1]?.startsWith("-")) {
+      i++;
+      if (verb.test(words[i + 1])) return true;
+      if (words[i + 1] && !words[i + 1].startsWith("-")) i++;
+    }
+    if (verb.test(words[i + 1])) return true;
+  }
+  return false;
+}
+
 function looksLikeRelease(command, rules) {
+  const text = plain(command);
+  const has = (r) => r.test(text);
   const branches = ["\\b\\B", ...rules.release.map(escape)].join("|"); // \b\B matches nothing
-  return [
-    /\bpr\s[^\n]*\bmerge\b/,
-    /\brelease\s+(?:-\S+\s+(?:[^\s-]\S*\s+)?)*(create|edit|delete|upload)\b/,
-    /(\bapi\b|https?:)[^]*\/merges?(?![\w.-])/,
-    /(?=[^]*(\bapi\b|graphql|octokit))[^]*(\b(merge|update)(PullRequest|Branch)\b|\b(enablePullRequestAutoMerge|enqueuePullRequest|createRelease|updateRefs?|createRef|createCommitOnBranch)\b)/i,
-    /(?=[^]*(\s-X|\s--method|\s-[fF]|\s--(raw-)?field|\s--input))[^]*(\/releases\b|\/git\/refs\b)/,
-    new RegExp(String.raw`\bpush\b[^\n;&|]*([\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|refs/tags|\sv\d|--v\d)`),
-  ].some((r) => r.test(command.replace(/[`\\]\r?\n|["'`^\\]/g, "")));
+  const target = new RegExp(String.raw`[\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|refs/tags|\sv\d|--v\d`);
+  return (
+    text.split("\n").some((line) => follows(line, /\bpr\s/, /\bmerge\b/)) ||
+    changesRelease(text) ||
+    follows(text, /\bapi\b|https?:/, /\/merges?(?![\w.-])/) ||
+    (has(/\bapi\b|graphql|octokit/i) && has(/\b(merge|update)(PullRequest|Branch)\b|\b(enablePullRequestAutoMerge|enqueuePullRequest|createRelease|updateRefs?|createRef|createCommitOnBranch)\b/i)) ||
+    (has(/\s-X|\s--method|\s-[fF]|\s--(raw-)?field|\s--input/) && has(/\/releases\b|\/git\/refs\b/)) ||
+    text.split(/[\n;&|]/).some((part) => follows(part, /\bpush\b/, target))
+  );
 }
 
 /** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
 export function openPush(command) {
-  const plain = command.replace(/[`\\]\r?\n|["'`^\\]/g, "");
-  const pushes = [...plain.matchAll(/\bgit(?:\.exe)?(?:\s+-[cC]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*\s+push\b([^\n;&|)]*)/g)];
-  return pushes.some((m) => {
-    const words = m[1].replace(/\d*>\S*/g, " ").trim().split(/\s+/).filter((w) => w && !w.startsWith("-"));
-    return words.length < 2 || words.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w));
-  });
+  // Read twice, the second time with a quoted path such as "my folder" as one word.
+  const joined = command.replace(/"[^"']*"|'[^"']*'|[`\\] /g, (quoted) => quoted.replace(/[\s;&|()]/g, "_"));
+  return [command, joined].some((text) => plain(text).split(/[\n;&|()]/).some(opens));
 }
 
-/** Whether a command goes to another branch or folder first, so that the checked-out branch can't be known before it runs. */
-const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR/.test(command);
+function opens(part) {
+  const words = part.trim().split(/\s+/);
+  for (let i = 0; i < words.length; i++) {
+    if (!/\bgit(\.exe)?$/.test(words[i])) continue;
+    while (words[i + 1]?.startsWith("-")) {
+      i++;
+      if (/^(-[cC]|--(git-dir|work-tree|namespace|config-env|attr-source))$/.test(words[i]) && !words[i + 1]?.startsWith("-")) i++; // its value
+    }
+    if (words[i + 1] !== "push") continue;
+    const names = words.slice(i + 2).join(" ").replace(/(?<!\d)\d*>\S*/g, " ").trim().split(/\s+/).filter((w) => w && !w.startsWith("-"));
+    return names.length < 2 || names.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w));
+  }
+  return false;
+}
+
+/** Whether a command goes to another branch or folder first, or changes what a push sends, so that this can't be known before it runs. */
+const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR|push\.default|remote\.[\w-]+\.(push|mirror)\b/.test(command);
 
 // Without --auto and --admin: a yes is for what the owner saw, not for what lands before the checks pass.
 const FLAG = String.raw` +(?:-[smrd]|--(?:squash|merge|rebase|delete-branch)|--match-head-commit[ =][0-9a-f]{7,40}|(?:-R|--repo)[ =](?:(?:https:\/\/)?github\.com\/)?[\w.-]+\/[\w.-]+)`;
@@ -137,7 +180,7 @@ export function closes(body, repo = "") {
 /** Dependabot and Renovate file no issues. Any other bot has to. */
 const updates = (pr) => pr.author?.is_bot && /^(app\/)?(dependabot|renovate)(\[bot\])?$/.test(pr.author.login);
 
-/** `openBranches`: the branches of the other open pull requests, which a stacked one can go into. */
+/** `openBranches`: branches of other open pull requests, which a stacked one can go into. */
 export function pullRequestProblems(pr, openBranches, rules, repo) {
   const from = rules.promotions[pr.baseRefName];
   if (from) return pr.headRefName === from && !pr.isCrossRepository ? [] : [`Only \`${from}\` goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`.`];
@@ -163,7 +206,8 @@ export function pullRequestProblems(pr, openBranches, rules, repo) {
 export function issueProblems(issue, rules, { board = true } = {}) {
   const needs = rules.issueNeeds ?? {};
   const problems = [];
-  if (needs.tldr && !/^\s*> \*\*TL;DR:\*\* \S/.test(issue.body)) problems.push("has no `> **TL;DR:**` line at the top");
+  // GitHub writes a form's field as a heading with the answer below it.
+  if (needs.tldr && !/^\s*(?:> \*\*TL;DR:\*\* \S|### TL;DR\r?\n\s*(?!_No response_|### )\S)/.test(issue.body)) problems.push("has no TL;DR at the top: a line that starts with `> **TL;DR:**`, or the `TL;DR` field of an issue form");
   // An epic only groups the work: its issues carry the labels.
   const epic = issue.labels.some((l) => /^epic$/i.test(l.name));
   for (const label of epic ? [] : (needs.labels ?? [])) if (!issue.labels.some((l) => new RegExp(label).test(l.name))) problems.push(`has no label like \`${label}\``);
@@ -175,7 +219,7 @@ export function issueProblems(issue, rules, { board = true } = {}) {
 /** Everything that is wrong with a pull request and the issues it closes. */
 export function look(pr, repo, rules, options) {
   const data = JSON.parse(gh("pr", "view", pr, "-R", repo, "--json", "baseRefName,headRefName,isCrossRepository,author,body,files,changedFiles"));
-  const open = JSON.parse(gh("pr", "list", "-R", repo, "--state", "open", "--limit", "200", "--json", "headRefName")).map((p) => p.headRefName);
+  const open = JSON.parse(gh("pr", "list", "-R", repo, "--state", "open", "--head", data.baseRefName, "--json", "headRefName")).map((p) => p.headRefName);
   const problems = pullRequestProblems(data, open, rules, repo);
   if (!rules.promotions[data.baseRefName]) for (const n of new Set(closes(data.body, repo))) problems.push(...lookAtIssue(n, repo, rules, options));
   return problems;
@@ -253,6 +297,9 @@ const remotes = (dir) =>
     .sort((a, b) => (b[1] === "origin") - (a[1] === "origin"))
     .map((m) => m[2].toLowerCase());
 
+/** Whether git's settings let an open push send more than the checked-out branch, or send it to a branch with another name. */
+const pushesOthers = (dir) => /^(matching|upstream|tracking)$/.test(git(dir, "config", "push.default")) || git(dir, "config", "--get-regexp", "^remote\\..*\\.(push|mirror)$") !== "";
+
 /** After `gh issue create` or `gh pr create`: tells Claude what the new one misses. */
 function afterCreate(input, repo, rules) {
   if (!repo || !/\b(issue|pr)\s+create\b/.test(String(input.tool_input?.command ?? ""))) return;
@@ -313,7 +360,7 @@ function hook() {
   const command = String(input.tool_input?.command ?? "");
   const it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
   if (!it && before && rules.release.length && openPush(command)) {
-    if (moves(command) || (rules.release.includes(git(cwd, "branch", "--show-current")) && !elsewhere(remotes(cwd))))
+    if (moves(command) || ((rules.release.includes(git(cwd, "branch", "--show-current")) || pushesOthers(cwd)) && !elsewhere(remotes(cwd))))
       deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. Nothing is pushed there directly.`);
     return;
   }

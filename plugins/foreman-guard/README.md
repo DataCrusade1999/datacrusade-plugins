@@ -57,7 +57,7 @@ Your yes opens one door: `gh pr merge <number>` for the pull request into a rele
 }
 ```
 
-In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. An issue needs a summary line, a priority and a milestone. An issue with the label `epic` needs no other label. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
+In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. A pull request from `dev` into `main` needs no issue of its own. An issue needs a priority, a milestone and a summary at the top: a line that starts with `> **TL;DR:**`, or an issue form's `TL;DR` field. An issue with the label `epic` needs no other label. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
 
 ## What it runs and sends
 

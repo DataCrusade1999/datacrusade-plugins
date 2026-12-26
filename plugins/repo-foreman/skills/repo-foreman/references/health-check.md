@@ -38,6 +38,8 @@ gh project item-list <number> --owner <owner> --query 'is:closed -status:Done' -
   .items[] | "#\(.content.number)\t\(.status // "no status")\t\(.title)"'
 ```
 
+If issues close before the release, because `dev` is the default branch, a closed card on Ready to release is right. Add `-status:"Ready to release"` to the query there.
+
 ## 5. By reading
 
 - Cards In Progress with no branch or PR: stalled, or never moved back.

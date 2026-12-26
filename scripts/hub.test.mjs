@@ -145,6 +145,12 @@ test("the summary quotes a failure, and never calls a run that stopped a success
   assert.match(run("summary.mjs", ["lint"], { OUTCOMES: "{}" }).out, /Not every check ran/);
 });
 
+test("text in a table can't end its cell", (t) => {
+  const { dir, run } = hub(t);
+  writeFileSync(join(dir, "score.json"), JSON.stringify({ score: 5, date: "2026-01-01", checks: [{ name: "One", score: 5, reason: "a | b \\| c", documentation: { url: "https://example.com" } }] }));
+  assert.ok(run("summary.mjs", ["scorecard", "score.json"]).out.includes("| a \\| b \\\\\\| c |"));
+});
+
 test("the summary after a release names what went out", (t) => {
   const { run } = hub(t);
   assert.match(run("summary.mjs", ["release"], { RESULT: "success", RELEASED: "one" }).out, /Released one 1.1.0/);

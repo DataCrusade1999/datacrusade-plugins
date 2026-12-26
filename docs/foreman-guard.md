@@ -5,6 +5,7 @@
 You agreed that every change starts with an issue, and that nothing reaches users without your yes. Foreman Guard makes that hold.
 
 ```
+/plugin marketplace add DataCrusade1999/datacrusade-plugins
 /plugin install foreman-guard@datacrusade-plugins
 ```
 
@@ -27,6 +28,8 @@ Claude shows you the rules, and sets them up once you agree. Until a repo has a 
 | **A check** on every pull request | One without an issue, into the wrong branch, or with an issue that isn't filed properly | Stop someone who may change the branch rules or the workflow |
 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for | See a click in a browser, or what a script does |
 
+A pull request that `promotions` allows, such as `dev` into `main`, needs no issue of its own.
+
 > [!IMPORTANT]
 > The stop in Claude Code guards against mistakes. It isn't a lock, and it works only in sessions started in your repo with the plugin on. A command goes through if the plugin can't start or its check takes more than a minute. The branch rules are what holds for everyone.
 
@@ -39,6 +42,8 @@ Type it as a message of its own. It counts for one release and for two hours, an
 | "make a release" | "can we make a release?" |
 | "yes, release it" | "make a release when the tests pass" |
 | "ship the 1.2.0 release" | "merge it" |
+
+Your yes opens one door: `gh pr merge <number>` for the pull request into a release branch. `gh release create` and pushing a tag stay blocked. Let a workflow do that after the merge, or do it yourself.
 
 ## The rules file
 
@@ -66,7 +71,7 @@ Type it as a message of its own. It counts for one release and for two hours, an
 | `stacked` | Whether a pull request may go into the branch of another open one |
 | `issue` | Which changes need an issue: `always`, `except-docs` or `never` |
 | `docs` | The files that count as documents for `except-docs` |
-| `branch` | The naming rule for branches. Leave it out for none |
-| `issueNeeds` | What an issue must have: a summary line, labels, a milestone, a place on the board. The check on GitHub can't see the board, so only Claude Code points that out. An issue with the label `epic` needs none of the labels |
+| `branch` | The naming rule for branches. With a group called `issue`, as above, that number must be one that the pull request closes. Leave it out for no rule |
+| `issueNeeds` | What an issue must have: a summary at the top (`tldr`), labels, a milestone, a place on the board. The summary is a line that starts with `> **TL;DR:**`, or the first field of an issue form if its label is `TL;DR`. The check on GitHub can't see the board, so only Claude Code points that out. An issue with the label `epic` needs none of the labels |
 
 This hub [uses it too](https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/.github/foreman.json).
