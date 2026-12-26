@@ -28,7 +28,7 @@ Claude shows you the rules, and sets them up once you agree. Until a repo has a 
 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for | See a click in a browser, or what a script does |
 
 > [!IMPORTANT]
-> The stop in Claude Code guards against mistakes. It isn't a lock, and it works only in sessions started in your repo with the plugin on. The branch rules are what holds for everyone.
+> The stop in Claude Code guards against mistakes. It isn't a lock, and it works only in sessions started in your repo with the plugin on. A command goes through if the plugin can't start or its check takes more than a minute. The branch rules are what holds for everyone.
 
 ## Giving your yes
 

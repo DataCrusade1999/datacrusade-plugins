@@ -34,7 +34,7 @@ Claude shows you the rules first, and sets them up once you agree. **Until a rep
 | 2 | **A check** on every pull request | One without an issue, into the wrong branch, or with an issue that misses its labels or milestone | Stop someone who may change the branch rules or the workflow |
 | 3 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for, or a push straight to one | See a click in a browser, or what a script does |
 
-The third layer guards against mistakes. It isn't a lock, and it only works in sessions started in your repo with the plugin on.
+The third layer guards against mistakes. It isn't a lock. It only works in sessions started in your repo with the plugin on, and a command goes through if the plugin can't start or its check takes more than a minute.
 
 ## How you give your yes
 

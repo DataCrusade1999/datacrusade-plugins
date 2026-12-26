@@ -220,8 +220,10 @@ const deny = (permissionDecisionReason) => console.log(JSON.stringify({ hookSpec
 
 const git = (dir, ...args) => {
   try {
-    return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
+    return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch (error) {
+    // All limits in here add up to less than the hook's own, because a hook that runs out of time lets the command through.
+    if (error.code === "ETIMEDOUT") throw error;
     return "";
   }
 };
