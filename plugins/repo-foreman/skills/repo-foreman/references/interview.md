@@ -81,8 +81,8 @@ The options below are the wording to start from. Put the repo's own names in, su
 
 | Option | Description | Recommend it when |
 |---|---|---|
-| Me, each time | Claude prepares it, shows what would go out, and waits for you | People depend on what is released |
-| Once checks pass | It goes out by itself when all checks pass. Fast, and nobody looks at it first | The checks are thorough, and a bad release is easy to take back |
+| Me, each time | Claude prepares it, shows what would go out, and waits for you | Always |
+| Once checks pass | It goes out by itself when all checks pass. Fast, and nobody looks at it first | Never recommend it. It is the user's to pick |
 
 **"May a pull request build on another open one?"** Header: `Stacking`. Ask only if recent work did that, or the user brings it up.
 
@@ -93,16 +93,23 @@ The options below are the wording to start from. Put the repo's own names in, su
 
 ## 4. Which parts to set up
 
-**"Which of these do you want?"** Header: `Parts`. More than one answer is fine (`multiSelect`), so mark every part that you recommend. Offer only what is missing, the four most useful first. `setup.md` has the steps.
+Two questions in one round, and more than one answer is fine in each (`multiSelect`), so mark every part that you recommend. Offer every part that is missing, and none that is there. With only one part missing in a question, ask it as yes or no.
+
+**"What should keep the work in order?"** Header: `Order`. `setup.md` has the steps.
 
 | Option | Description | Recommend it when |
 |---|---|---|
 | Labels and forms | Priority and size at a glance, and forms that ask reporters for what you need | They are missing |
-| Security policy | Tells people how to report a hole without telling everyone | The repo is public |
 | Board | Shows what is waiting, in progress and done, on one page | More is in progress than one person keeps in their head |
 | Milestones and roadmap | Groups issues by goal, and says what comes first and why | About five issues or more share a goal |
-| Contributing guide | Tells helpers where to start and what to expect | People other than the maintainers send code or ask to |
+
+**"What should keep the project safe and welcoming?"** Header: `Safety`. `setup.md` has the steps, and section 5 of `access-and-history.md` those for branch protection.
+
+| Option | Description | Recommend it when |
+|---|---|---|
 | Branch protection | GitHub refuses changes that skip the pull request or fail the checks | Something runs or gets installed from the branch, and the plan allows it |
+| Security policy | Tells people how to report a hole without telling everyone | The repo is public |
+| Contributing guide | Tells helpers where to start and what to expect | People other than the maintainers send code or ask to |
 
 ## 5. Contributing guide and security policy
 
@@ -125,4 +132,4 @@ Ask only what the part that they chose still needs.
 | Within 2 days | Good for a tool that people rely on. Somebody has to look every day | A team maintains it |
 | No promise | The guide leaves it out. For security reports, people then don't know when to ask again | The owner can't say |
 
-**"Where should security reports go?"** Header: `Contact`. Ask only if private reports on GitHub are not available or not wanted. Let the user type an address. Never offer one that you found somewhere.
+**"Where should security reports go?"** Ask only if private reports on GitHub are not available or not wanted, and in plain text, not in the dialog: only the user can name an address, or say that there is none for now. Never suggest one that you found somewhere.

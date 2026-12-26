@@ -15,6 +15,12 @@ This marketplace always has every plugin. A plugin may also be listed in the dir
 ### Does Repo Foreman create issues without asking?
 One that you asked for, yes. For a batch, it shows you the plan first and waits.
 
+### Does Repo Foreman decide how my repo is set up?
+No. It asks, shows a few options with what each means, and says which one it would take. Nothing changes until you have answered and agreed.
+
+### Do they work on Windows, Mac and Linux?
+Yes, on all three. Foreman Guard's tests run on each of them for every change.
+
 ### Does it work with GitLab, Jira or Linear?
 No, only with GitHub.
 

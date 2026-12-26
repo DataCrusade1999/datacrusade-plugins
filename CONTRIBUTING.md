@@ -21,7 +21,7 @@ Be kind and specific. Criticise the work, not the person.
 3. **Pull request into `dev`** with `Closes #12`. The checks run, a bot or Claude reviews it, and every finding gets an answer. It is squashed, so its title becomes the commit.
 4. **Promotion:** a pull request from `dev` into `main`, merged with a merge commit. The maintainer approves each one. That is the release, and it closes the issues.
 
-**Tests come with the code.** A change to a script or a hook that ships in a plugin adds or updates its tests in the same pull request, and the checks run them. To run them yourself:
+**Tests come with the code.** A change to a script or a hook that ships in a plugin adds or updates its tests in the same pull request, and the checks run them on macOS, Linux and Windows. To run them yourself:
 
 ```bash
 node scripts/check.mjs
