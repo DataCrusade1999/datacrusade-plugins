@@ -12,7 +12,7 @@
 //     Any other message takes it back.
 //   PreToolUse: lets the one command through if it is no release, or if that message came.
 //     Also blocks scheduling such a message, because a scheduled one looks the same as one that was typed.
-//   PostToolUse: after the release, forgets the message. After a new issue or pull request, says what it misses.
+//   PostToolUse, PostToolUseFailure: after the release, forgets the message. After a new issue or pull request, says what it misses.
 //
 // The hook guards against a mistake, not against someone who wants to get past it: it can't see a script's contents
 // or a click in a browser. The branch rules on GitHub hold in every case, but can't know what the owner said.
@@ -27,6 +27,25 @@ const HOURS = 2;
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"] }).trim();
 
+/** Throws with a message for people if the file can't be used. */
+export function readRules(text) {
+  let rules;
+  try {
+    rules = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${RULES} isn't valid JSON: ${error.message}`);
+  }
+  const wrong = (what) => new Error(`${RULES}: ${what}`);
+  if (typeof rules.collect !== "string") throw wrong('"collect" must name the branch that pull requests go into');
+  rules.promotions ??= {};
+  rules.release ??= [];
+  if (typeof rules.promotions !== "object" || Array.isArray(rules.promotions)) throw wrong('"promotions" must look like { "main": "dev" }');
+  if (!Array.isArray(rules.release)) throw wrong('"release" must be a list of branches');
+  rules.issue ??= "always";
+  if (!["always", "except-docs", "never"].includes(rules.issue)) throw wrong('"issue" must be "always", "except-docs" or "never"');
+  return rules;
+}
+
 // ---------------------------------------------------------------- What the owner says
 
 // The whole message has to be the request: "yes, make the 1.1.0 release now". A list or a story that has these
@@ -39,7 +58,8 @@ const request = (rules) => {
     String.raw`^(?:(?:ok|okay|yes|yep|sure|great|perfect|lgtm|looks good|approved|please|now|and|then|go ahead|you can|let's)[ ,:.!]+)*` +
       String.raw`(?:(?:make|cut|do|ship|publish|create|approve|go ahead with) (?:(?:a|the|this|that|another|new|next|${NAME}|${VERSION}) )*release` +
       String.raw`|release (?:it|this|that|now|${VERSION}|${NAME}(?: ${VERSION})?)` +
-      String.raw`|promote (?:${pairs.join("|")}))` +
+      (pairs.length ? String.raw`|promote (?:${pairs.join("|")})` : "") +
+      ")" +
       String.raw`(?:[ ,]+(?:now|please|today|(?:of |for )?(?:${NAME}|${VERSION})))*[ .!]*$`,
   );
 };
@@ -54,24 +74,25 @@ export function wantsRelease(prompt, rules) {
 
 /** Read with quotes, backslashes and backticks taken out, so that they can't hide a word. */
 function looksLikeRelease(command, rules) {
-  const branches = rules.release.map(escape).join("|");
+  const branches = ["\\b\\B", ...rules.release.map(escape)].join("|"); // \b\B matches nothing
   return [
     /\bpr\s[^\n]*\bmerge\b/,
     /\brelease\s+(create|edit|delete|upload)\b/,
-    /\/merges?\b/,
+    /(\bapi\b|https?:)[^]*\/merges?(?![\w.-])/,
     /\b(merge|update)(PullRequest|Branch)\b|\b(enablePullRequestAutoMerge|enqueuePullRequest|createRelease|updateRefs?|createRef|createCommitOnBranch)\b/i,
     /(?=[^]*(\s-X|\s--method|\s-[fF]|\s--(raw-)?field|\s--input))[^]*(\/releases\b|\/git\/refs\b)/,
     new RegExp(String.raw`\bpush\b[^\n;&|]*([\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|refs/tags|\sv\d|--v\d)`),
   ].some((r) => r.test(command.replace(/[`\\]\r?\n|["'`^\\]/g, "")));
 }
 
+// Without --auto and --admin: a yes is for what the owner saw, not for what lands before the checks pass.
+const FLAG = String.raw` +(?:-[smrd]|--(?:squash|merge|rebase|delete-branch)|--match-head-commit[ =][0-9a-f]{7,40}|(?:-R|--repo)[ =](?:(?:https:\/\/)?github\.com\/)?[\w.-]+\/[\w.-]+)`;
+
 /** The pull request that `gh pr merge <number> ...` merges, if that is the whole command. */
 export function soleMerge(command) {
-  const m = command.trim().match(/^gh pr merge (\d+)((?: +-[\w-]+(?:[ =][\w./:-]+)?)*)$/);
-  if (!m) return null;
-  const repos = [...m[2].matchAll(/ (?:-R|--repo)[ =]?(\S*)/g)].map((r) => r[1].replace(/^(https:\/\/)?github\.com\//i, ""));
-  if (repos.length > 1 || (repos.length && !/^[\w.-]+\/[\w.-]+$/.test(repos[0]))) return null;
-  return { pr: m[1], repo: repos[0] };
+  const m = command.trim().match(new RegExp(`^gh pr merge (\\d+)((?:${FLAG})*)$`));
+  const repos = [...(m?.[2] ?? "").matchAll(/ (?:-R|--repo)[ =](?:(?:https:\/\/)?github\.com\/)?(\S+)/g)];
+  return m && repos.length < 2 ? { pr: m[1], repo: repos[0]?.[1] } : null;
 }
 
 /** null: no release. {pr, repo}: a merge, to look up; without a repo it is this one. {}: refused in any case. */
@@ -92,17 +113,21 @@ export function closes(body) {
   return [...text.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +#(\d+)/gi)].map((m) => m[1]);
 }
 
+/** Dependabot and Renovate file no issues. Any other bot has to. */
+const updates = (pr) => pr.author?.is_bot && /^(app\/)?(dependabot|renovate)(\[bot\])?$/.test(pr.author.login);
+
 /** `openBranches`: the branches of the other open pull requests, which a stacked one can go into. */
 export function pullRequestProblems(pr, openBranches, rules) {
   const from = rules.promotions[pr.baseRefName];
   if (from) return pr.headRefName === from && !pr.isCrossRepository ? [] : [`Only \`${from}\` goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`.`];
-  if (pr.author?.is_bot) return [];
   const problems = [];
   if (pr.baseRefName !== rules.collect && !(rules.stacked && openBranches.includes(pr.baseRefName))) {
     problems.push(`It goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`${rules.stacked ? ", or to the branch of an open pull request if it is stacked on one" : ""}.`);
   }
   const docs = (rules.docs ?? []).map(glob);
-  if (rules.issue === "never" || (rules.issue === "except-docs" && pr.files.length && pr.files.every((f) => docs.some((d) => d.test(f.path))))) return problems;
+  if (rules.issue === "never" || updates(pr)) return problems;
+  // GitHub lists only the first files of a large pull request. Then nobody knows about the rest.
+  if (rules.issue === "except-docs" && pr.files.length && pr.files.length === pr.changedFiles && pr.files.every((f) => docs.some((d) => d.test(f.path)))) return problems;
   const issues = closes(pr.body);
   if (!issues.length) problems.push("It closes no issue. Add a line such as `Closes #12` to the description, and file the issue first if there is none.");
   if (rules.branch && !pr.isCrossRepository) {
@@ -126,10 +151,10 @@ export function issueProblems(issue, rules, { board = true } = {}) {
 
 /** Everything that is wrong with a pull request and the issues it closes. */
 export function look(pr, repo, rules, options) {
-  const data = JSON.parse(gh("pr", "view", pr, "-R", repo, "--json", "baseRefName,headRefName,isCrossRepository,author,body,files"));
+  const data = JSON.parse(gh("pr", "view", pr, "-R", repo, "--json", "baseRefName,headRefName,isCrossRepository,author,body,files,changedFiles"));
   const open = JSON.parse(gh("pr", "list", "-R", repo, "--state", "open", "--limit", "200", "--json", "headRefName")).map((p) => p.headRefName);
   const problems = pullRequestProblems(data, open, rules);
-  if (!rules.promotions[data.baseRefName] && !data.author?.is_bot) for (const n of new Set(closes(data.body))) problems.push(...lookAtIssue(n, repo, rules, options));
+  if (!rules.promotions[data.baseRefName]) for (const n of new Set(closes(data.body))) problems.push(...lookAtIssue(n, repo, rules, options));
   return problems;
 }
 
@@ -151,9 +176,9 @@ function check(pr) {
   const base = gh("pr", "view", pr, "-R", repo, "--json", "baseRefName", "--jq", ".baseRefName");
   let rules;
   try {
-    rules = JSON.parse(gh("api", `repos/${repo}/contents/${RULES}?ref=${encodeURIComponent(base)}`, "-H", "Accept: application/vnd.github.raw+json"));
+    rules = readRules(gh("api", `repos/${repo}/contents/${RULES}?ref=${encodeURIComponent(base)}`, "-H", "Accept: application/vnd.github.raw+json"));
   } catch (error) {
-    if (!/HTTP 404/.test(error.stderr)) throw error;
+    if (!/HTTP 404/.test(error.stderr ?? "")) throw error;
   }
   const problems = rules ? look(pr, repo, rules, { board: false }) : [];
   const text = !rules
@@ -170,15 +195,19 @@ function check(pr) {
 
 const deny = (permissionDecisionReason) => console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason } }));
 
-/** This repo's name on GitHub, or "" if it has none. */
-function thisRepo(root) {
+const git = (dir, ...args) => {
   try {
-    const url = execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return url.match(/github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/)?.[1] ?? "";
+    return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
     return "";
   }
-}
+};
+
+/** The GitHub repos that a folder's remotes point to, origin first, in small letters. */
+const remotes = (dir) =>
+  [...git(dir, "remote", "-v").matchAll(/^(\S+)\s+\S*github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)? \(fetch\)$/gm)]
+    .sort((a, b) => (b[1] === "origin") - (a[1] === "origin"))
+    .map((m) => m[2].toLowerCase());
 
 /** After `gh issue create` or `gh pr create`: tells Claude what the new one misses. */
 function afterCreate(input, repo, rules) {
@@ -195,7 +224,14 @@ function hook() {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const root = process.env.CLAUDE_PROJECT_DIR ?? input.cwd;
   if (!existsSync(join(root, RULES))) return;
-  const rules = JSON.parse(readFileSync(join(root, RULES), "utf8"));
+  let rules, broken;
+  try {
+    rules = readRules(readFileSync(join(root, RULES), "utf8"));
+  } catch (error) {
+    broken = error.message;
+    rules = { promotions: {}, release: ["main", "master"] };
+  }
+  const cwd = input.cwd ?? root;
   const file = join(tmpdir(), `foreman-guard-${String(input.session_id).replace(/[^\w-]/g, "")}`);
   const before = input.hook_event_name === "PreToolUse";
   if (input.hook_event_name === "UserPromptSubmit") {
@@ -208,24 +244,32 @@ function hook() {
     if (before && wantsRelease(String(input.tool_input?.prompt ?? ""), rules)) deny("Only the owner asks for a release, by typing it. Do not schedule a message that does.");
     return;
   }
-  const it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
+  let it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
+  if (!it && /\bgit\b[^\n;&|]*\bpush\b/.test(input.tool_input?.command ?? "") && rules.release.includes(git(cwd, "branch", "--show-current"))) it = {}; // a push without a branch name
   if (!it) {
-    if (!before) afterCreate(input, thisRepo(root), rules);
+    if (input.hook_event_name === "PostToolUse" && !broken) afterCreate(input, remotes(root)[0], rules);
+    return;
+  }
+  if (broken) {
+    if (before) deny(`Nothing can be merged or released while the working rules can't be read. ${broken}`);
     return;
   }
   if (!it.pr) {
-    if (before) deny("This looks like a merge, a release or a push to a release branch. In this repo that happens in one way only: `gh pr merge <number> --squash` (or --merge), as a command of its own, with nothing before or after it. If the command only mentions one, put the text in a file first and pass the file.");
+    if (before) deny("This looks like a merge, a release or a push to a release branch. In this repo that happens in one way only: `gh pr merge <number> --squash` (or --merge), as a command of its own, with nothing before or after it and without --auto or --admin. If the command only mentions one, put the text in a file first and pass the file.");
     return;
   }
-  const repo = thisRepo(root);
-  if (it.repo && repo && it.repo.toLowerCase() !== repo.toLowerCase()) return;
-  let base; // stays empty when it can't be looked up, which counts as a release
+  const ours = remotes(root);
+  const there = it.repo ? [it.repo.toLowerCase()] : remotes(cwd);
+  if (ours.length && there.length && !there.some((repo) => ours.includes(repo))) return; // another project
+  let pr = {}; // stays empty when it can't be looked up, which counts as a release
   try {
-    base = gh("pr", "view", it.pr, "-R", it.repo ?? repo, "--json", "baseRefName", "--jq", ".baseRefName");
+    // From the same folder and with the same repo as the command, so that gh finds the same pull request.
+    pr = JSON.parse(execFileSync("gh", ["pr", "view", it.pr, ...(it.repo ? ["-R", it.repo] : []), "--json", "baseRefName,state"], { cwd, encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }));
   } catch {}
-  if (base && !rules.release.includes(base)) return;
+  if (pr.baseRefName && !rules.release.includes(pr.baseRefName)) return;
   if (!before) {
-    rmSync(file, { force: true });
+    // A merge can go through and the command still fail, so a yes stays only if the pull request is surely open.
+    if (input.hook_event_name === "PostToolUse" || pr.state !== "OPEN") rmSync(file, { force: true });
     return;
   }
   const age = Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0);
