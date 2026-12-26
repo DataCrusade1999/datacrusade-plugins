@@ -10,7 +10,7 @@ When you ask for something, Claude uses the GitHub CLI (`gh`) and `git` on your 
 
 ## Where it goes
 
-- **GitHub** gets the changes you ask for, such as new issues, comments, labels, board updates and pull requests. In a public repo, everyone can read them. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+- **GitHub** gets the changes you ask for, such as new issues, comments, labels, board updates, pull requests and files. If you agree, it also switches on private vulnerability reports for the repo. In a public repo, everyone can read them. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 - **Anthropic** processes what Claude reads and writes, as in any Claude session. See [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy).
 - **Nobody else.** The plugin sends nothing to its maintainer or to any other service.
 
