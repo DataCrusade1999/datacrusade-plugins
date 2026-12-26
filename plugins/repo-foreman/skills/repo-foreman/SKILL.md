@@ -27,6 +27,12 @@ Reuse the labels, title style and sections you find, and use the formats here on
 
 **Say what is missing, once.** In a repo the user runs, compare what you found with what the work needs: labels, templates, a security policy in a public repo (it can come from the owner's `.github` repo; `references/setup.md` section 5 shows how to tell), and from about five open issues on a milestone, a board and a roadmap. If something is missing, do the task first, then offer the rest in one message with a sentence on what each part would give them. If they say no, offer to note that in the file with the repo's working rules, so that no later session asks again. Without such a file, leave it at the no.
 
+## Let the user choose, with a recommendation
+
+When something is the user's to decide, interview them. Use the question dialog (`AskUserQuestion`) if you have it: a few questions at a time, each with two to four options, a description under every option that says what it means for them, and your recommendation first, marked "(Recommended)", with the reason. Without the dialog, write the same as a short list. Before you set up a repo or any part of it, agree on working rules, or choose anything else from a list of ways, read `references/interview.md`: it has the questions and the options.
+
+Ask only what the repo doesn't already answer, and don't interview anyone for a small task. A recommendation is never an answer: without one, nothing changes.
+
 ## What to do without asking
 
 Issues notify people and are hard to unsend, so match the step to what was asked:
@@ -83,7 +89,7 @@ gh issue edit 57 --add-blocked-by 41
 1. **Check each item against the repo.** Drop what is already done. Drop what contradicts a recorded decision: the owner's decision beats an outside list, however sensible the list looks. Merge duplicates.
 2. **Cut into issues** that one PR can close and that leave the project working when merged. The work sets the number: an epic may hold three issues or thirty, so don't pad, squeeze or stop at a round figure. If one epic covers several goals, split it by goal. Prefer thin slices a user could notice over layers ("all the database work").
 3. **Order them** by real dependency only: B is blocked by A if B can't start until A is merged. Links added for taste hide the work that could run in parallel. A design or an owner's choice that must come first is its own issue, blocking the rest.
-4. **Show the plan**, with each issue's TL;DR, and the dropped items and why. Wait for a yes.
+4. **Show the plan**, with each issue's TL;DR, and the dropped items and why. Then let the user choose: create all of it, only the part that you'd start with, or change something first. Create nothing before the answer.
 5. **Create** the milestone, then the epic, then the issues in dependency order, so each number exists before something links to it. Before you run anything, check that every body file starts with its TL;DR.
 6. **Report** the epic's link, what can start now, and what waits for the user.
 
@@ -143,7 +149,7 @@ If work passes through more than one branch on its way to users (`dev`, `stage`,
 ## Setting up a repo, and checking a backlog
 
 - To set up labels, milestones, a board, templates, a security policy (`SECURITY.md`), a contributing guide (`CONTRIBUTING.md`) or a roadmap file, read `references/setup.md`.
-- To set up a new repo as a whole, or to choose who may file issues and send code, which merge style the history gets, and how checks are protected, read `references/access-and-history.md`. It is an interview: ask first, change settings after a yes.
+- To set up a new repo as a whole, or to choose who may file issues and send code, which merge style the history gets, and how checks are protected, read `references/access-and-history.md`. It starts with the interview, and changes settings after a yes.
 - To tidy a backlog, or when the user asks if the board is up to date, read `references/health-check.md`.
 
 ## Shell notes

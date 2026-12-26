@@ -2,7 +2,7 @@
 
 For a new repo, start with who it is open to and how its history looks: `access-and-history.md`. The parts below depend on it.
 
-Agree on the parts with the user first. A solo project may only want labels and templates; add a board when there is more in progress than one person can keep in their head.
+Agree on the parts with the user first: section 4 of `interview.md` has the question. A solo project may only want labels and templates; add a board when there is more in progress than one person can keep in their head.
 
 ## Contents
 1. Labels
@@ -128,7 +128,7 @@ Every public repo gets one, however small. Without it, whoever finds a hole has 
    Then check again. **If the answer isn't `true`** (not available, no admin rights, or the user said no), ask the user which contact to name. Put it in place of the whole "Report it privately" sentence, button included, and leave out the advisory line and the link in step 4. Without a contact, don't add a policy yet: it would tell people to stay quiet and give them nowhere to go. Never use an email address that you found somewhere.
 3. **Copy `assets/SECURITY.md`** to the root. Settle every `<...>` with the repo or the user, not from imagination:
    - **In scope** names real parts: the packages it publishes, the sites it runs, its release workflows.
-   - **Reply time** is one the owner can keep on a bad week. Ask them; 7 days suits one person.
+   - **Reply time** is one the owner can keep on a bad week. Section 5 of `interview.md` has the question.
    - **Versions:** only the latest release is the honest answer for most projects. If older versions really get fixes, say which.
    - **Bounty:** none, unless the owner says so. Don't promise a date for a fix.
 4. **Point to it** from the README. If the repo has issue forms, also add it to the `contact_links` in `.github/ISSUE_TEMPLATE/config.yml`, if it isn't there yet, so nobody files a hole as a bug:
@@ -154,7 +154,7 @@ Not every repo needs one, and only the owner knows who may contribute. So look, 
    ```
 
    A guide without a file here comes from the owner's `.github` repo and already covers this one. Ask before giving this repo its own, because it replaces the other.
-2. **Ask who may contribute**, unless the user or the repo already says so. Tell them what you found ("the repo is public") and don't answer it for them: a public repo isn't always open to contributions, and a private one can have a large team. In the same message, ask how soon they answer and who decides what gets merged, if the guide will say so.
+2. **Ask who may contribute** (section 5 of `interview.md`), unless the user or the repo already says so. Tell them what you found ("the repo is public") and don't answer it for them: a public repo isn't always open to contributions, and a private one can have a large team. At the same time, ask how soon they answer and who decides what gets merged, if the guide will say so.
 
 | Answer | What to write |
 |---|---|

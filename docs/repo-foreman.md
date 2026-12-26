@@ -56,6 +56,10 @@ Every issue starts with one line that says what it is about, so a backlog takes 
 | Epic | What is different once all of it is finished? |
 | Decision | What has to be chosen, and what waits for it? |
 
+## You choose, with advice
+
+When something is yours to decide, Repo Foreman interviews you: a few questions at a time, two to four options for each, and a line under every option that says what it means for you. The one it recommends comes first, with the reason. What your repo already answers, it doesn't ask. Nothing changes until you have answered and agreed to the result.
+
 ## Open, guarded or private
 
 A new repo lets anyone send code that runs in its checks. Repo Foreman asks who your project is for, shows the settings that fit, and changes them once you agree:
