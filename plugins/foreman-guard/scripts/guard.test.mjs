@@ -61,6 +61,12 @@ test("the rest is left alone", () => {
   ]) assert.equal(bash(s), null, s);
 });
 
+test("a repo that names no release branch", () => {
+  const none = { ...rules, release: [] };
+  for (const command of ["gh release create v1.0.0", "git push origin v1.0.0", "gh pr merge --squash", "gh pr merge 7 --squash"]) assert.equal(what("Bash", { command }, none), null, command);
+  assert.equal(what("mcp__github__push_files", { owner: "a", repo: "b" }, none), null);
+});
+
 test("files written through a connected tool", () => {
   const file = (branch) => whatIsIt("mcp__github__push_files", { owner: "a", repo: "b", branch });
   assert.deepEqual(file("main"), { file: true, repo: "a/b" });
@@ -111,6 +117,12 @@ test("issues", () => {
   assert.equal(issueProblems({ ...good, projectItems: undefined }, rules, { board: false }).length, 0);
   assert.deepEqual(issueProblems({ body: "", labels: [] }, { ...rules, issueNeeds: undefined }), []);
   assert.deepEqual(closes("Closes: #1 and resolves #2, see #3"), ["1", "2"]);
+});
+
+test("an epic needs no priority or size", () => {
+  const epic = { body: "> **TL;DR:** x", labels: [{ name: "epic" }], milestone: {}, projectItems: [{}] };
+  assert.deepEqual(issueProblems(epic, rules), []);
+  assert.equal(issueProblems({ ...epic, labels: [] }, rules).length, 1);
 });
 
 test("blocked until the owner asks, and again after the release", () => {

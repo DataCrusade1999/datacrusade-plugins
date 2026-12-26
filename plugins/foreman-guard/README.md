@@ -38,6 +38,8 @@ The third layer guards against mistakes. It isn't a lock, and it only works in s
 
 Type it as a message of its own: **"make a release"**, "yes, release it" or "ship the 1.2.0 release". It counts for one release and for two hours. Anything else you type takes it back.
 
+Your yes opens one door: `gh pr merge <number>` for the pull request into a release branch. Claude can't make a release any other way in such a repo, not with `gh release create` and not by pushing a tag. Let a workflow do that after the merge, or do it yourself. If merges aren't releases in your repo, leave the `release` list empty, and this layer stops nothing.
+
 ## One file holds the rules
 
 `.github/foreman.json`:
@@ -53,7 +55,7 @@ Type it as a message of its own: **"make a release"**, "yes, release it" or "shi
 }
 ```
 
-In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. An issue needs a summary line, a priority and a milestone. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
+In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. An issue needs a summary line, a priority and a milestone. An issue with the label `epic` needs no other label. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
 
 ## What it runs and sends
 

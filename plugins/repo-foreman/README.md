@@ -108,7 +108,7 @@ flowchart LR
 ## What it runs and sends
 
 - It runs `gh` and `git` commands on your computer, with your own GitHub sign-in. They read and change the repo you are working in: issues, labels, milestones, boards, branches and pull requests, and files such as templates, `SECURITY.md` and `CONTRIBUTING.md`.
-- It changes repo settings only after showing you each one, and only with your yes: who may open pull requests, how they are merged, branch rules, what runs in GitHub Actions, and private vulnerability reports.
+- It changes repo settings only after showing you each one, and only with your yes: whether issues are on, who may open pull requests, how they are merged, branch rules, what runs in GitHub Actions, and private vulnerability reports. It archives a repo only if you say the project is finished.
 - The text of issues, pull requests and comments goes to GitHub. In a public repo, everyone can read it.
 - It asks before it creates a batch of issues or changes your repo's set-up. It merges only if you or your repo's rules allow it.
 - It has no server, no tracking and no background process. The plugin is text files that Claude reads.

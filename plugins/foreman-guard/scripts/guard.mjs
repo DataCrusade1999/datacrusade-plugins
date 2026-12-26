@@ -112,6 +112,7 @@ const WRITES = /^mcp__.*(push_files|create_or_update_file|delete_file)$/;
 
 /** null: no release. {pr, repo}: a merge, to look up; without a repo it is this one. {}: refused in any case, as is {file}. */
 export function whatIsIt(tool, input, rules) {
+  if (!rules.release.length) return null; // nothing in this repo is a release
   if (/merge_pull_request$/.test(tool)) return { pr: String(input.pullNumber ?? input.pull_number), repo: `${input.owner}/${input.repo}` };
   if (WRITES.test(tool)) return !input.branch || rules.release.includes(input.branch) ? { file: true, repo: `${input.owner}/${input.repo}` } : null;
   const command = String(input.command ?? "");
@@ -160,7 +161,9 @@ export function issueProblems(issue, rules, { board = true } = {}) {
   const needs = rules.issueNeeds ?? {};
   const problems = [];
   if (needs.tldr && !/^\s*> \*\*TL;DR:\*\* \S/.test(issue.body)) problems.push("has no `> **TL;DR:**` line at the top");
-  for (const label of needs.labels ?? []) if (!issue.labels.some((l) => new RegExp(label).test(l.name))) problems.push(`has no label like \`${label}\``);
+  // An epic groups the work: its issues carry the priority and the size.
+  const epic = issue.labels.some((l) => /^epic$/i.test(l.name));
+  for (const label of epic ? [] : (needs.labels ?? [])) if (!issue.labels.some((l) => new RegExp(label).test(l.name))) problems.push(`has no label like \`${label}\``);
   if (needs.milestone && !issue.milestone) problems.push("has no milestone");
   if (board && needs.board && !issue.projectItems?.length) problems.push("is not on the board");
   return problems;
@@ -285,7 +288,7 @@ function hook() {
     return;
   }
   if (/^(ScheduleWakeup|CronCreate)$/.test(input.tool_name)) {
-    if (before && wantsRelease(String(input.tool_input?.prompt ?? ""), rules)) deny("Only the owner asks for a release, by typing it. Do not schedule a message that does.");
+    if (before && rules.release.length && wantsRelease(String(input.tool_input?.prompt ?? ""), rules)) deny("Only the owner asks for a release, by typing it. Do not schedule a message that does.");
     return;
   }
   const ours = remotes(root);
