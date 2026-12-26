@@ -17,6 +17,7 @@
 // The hook guards against a mistake, not against someone who wants to get past it: it can't see a script's contents
 // or a click in a browser. The branch rules on GitHub hold in every case, but can't know what the owner said.
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, linkSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -266,7 +267,13 @@ function hook() {
   const dir = join(tmpdir(), `foreman-guard-${String(input.session_id).replace(/[^\w-]/g, "")}`);
   const yes = join(dir, "yes"); // the owner's yes, an empty file
   const used = join(dir, "used"); // there once a merge uses that yes, with the id of its call in it
-  const usedBy = (id) => existsSync(used) && readFileSync(used, "utf8") === id;
+  const usedBy = (id) => {
+    try {
+      return readFileSync(used, "utf8") === id;
+    } catch {
+      return false; // not there, or another copy of this hook just removed it
+    }
+  };
   const prompt = input.hook_event_name === "UserPromptSubmit";
   const asked = prompt && existsSync(dir); // then any message may take it back
   const text = root && rulesText(root, JSON.stringify(input.tool_input ?? input.prompt ?? "") + input.tool_name, asked);
@@ -334,18 +341,24 @@ function hook() {
   }
   if (it.deletes) return deny("This would delete the branch that the release comes from. Leave out --delete-branch.");
   const age = Date.now() - (statSync(yes, { throwIfNoEntry: false })?.mtimeMs ?? 0);
+  let claimed = false;
+  let trouble = "";
   if (age <= HOURS * 3600e3) {
-    const mine = join(dir, String(process.pid));
+    const mine = join(dir, randomUUID());
     try {
       writeFileSync(mine, call);
       linkSync(mine, used); // fails if it is there already, so of two calls at the same moment only one gets the yes (on Windows, both could rename one file)
-      if (existsSync(yes)) return;
-    } catch {}
-    rmSync(mine, { force: true });
+      claimed = true;
+    } catch (error) {
+      if (!["EEXIST", "ENOENT"].includes(error.code)) trouble = ` If they did ask, their yes could not be marked as used (${error.message}), so tell them that.`;
+    } finally {
+      rmSync(mine, { force: true });
+    }
   }
-  // A plugin and a project's settings may both run this for one call. The yes is for the call, not for the first of them.
-  if (call && usedBy(call)) return;
-  deny('This would release to users, and the owner has not asked for a release in this session. Show them what would ship, then stop. They can answer "make a release", as a message of its own. Do not look for another way to do it.');
+  // A plugin and a project's settings may both run this for one call, and the yes is for the call, not for the first of them.
+  // The merge that used it removes the yes first, so without it this call came too late.
+  if ((claimed || (call && usedBy(call))) && existsSync(yes)) return;
+  deny('This would release to users, and the owner has not asked for a release in this session. Show them what would ship, then stop. They can answer "make a release", as a message of its own. Do not look for another way to do it.' + trouble);
 }
 
 // Both paths resolved, so that a clone opened through a link still runs this.
