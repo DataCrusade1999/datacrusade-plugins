@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 154" role="img" aria-labelledby="t d">
+  <title id="t">Skills, plugins and MCP servers</title>
+  <desc id="d">Three overlapping prints in blue and pink ink: a hard hat, a puzzle piece and a server.</desc>
+  <defs>
+    <pattern id="paper-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#F1F2EE"/></pattern>
+    <pattern id="blue-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#0078BF"/></pattern>
+    <pattern id="sky-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2" fill="#91C1DB"/></pattern>
+    <linearGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect width="1280" height="480" fill="url(#g)"/></mask>
+  </defs>
+  <rect x="0" y="0" width="160" height="130" rx="6" fill="#0078BF"/><rect x="0" y="0" width="160" height="130" rx="6" fill="url(#paper-dots)" opacity=".5"/>
+  <rect x="272" y="0" width="160" height="130" rx="6" fill="#0078BF"/><rect x="272" y="0" width="160" height="130" rx="6" fill="url(#paper-dots)" opacity=".5"/>
+  <rect x="136" y="24" width="160" height="130" rx="6" fill="#FF48B0"/><rect x="136" y="24" width="160" height="130" rx="6" fill="url(#paper-dots)" opacity=".5"/>
+  <rect x="136" y="24" width="24" height="106" fill="#002284"/>
+  <rect x="272" y="24" width="24" height="106" fill="#002284"/>
+  <g transform="translate(16 16) scale(0.98)" fill="#F1F2EE" stroke="#1D2340" stroke-width="5" stroke-linejoin="round"><path d="M22 62a38 38 0 0 1 76 0z"/><path d="M49 27q11-6 22 0v35H49z"/><rect x="10" y="60" width="100" height="14" rx="7"/></g>
+  <g transform="translate(160 24) scale(0.94)" fill="#F1F2EE" stroke="#1D2340" stroke-width="5" stroke-linejoin="round"><path d="M22 32h26a13 13 0 1 1 24 0h26v26a13 13 0 1 1 0 24v24H22z"/></g>
+  <g transform="translate(304 6) scale(0.98)" fill="#F1F2EE" stroke="#1D2340" stroke-width="5" stroke-linejoin="round"><rect x="16" y="24" width="88" height="34" rx="6"/><rect x="16" y="66" width="88" height="34" rx="6"/><path d="M32 41h.1M32 83h.1M48 41h.1M48 83h.1" stroke-linecap="round" stroke-width="9"/></g>
+</svg>
