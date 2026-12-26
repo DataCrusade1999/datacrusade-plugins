@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" role="img" aria-labelledby="t d" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title id="t">datacrusade-plugins</title>
+  <desc id="d">The name datacrusade-plugins beside a pegboard with three slots: skills, plugins and MCP servers.</desc>
+  <defs><pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="2.6" fill="#0D3B3A"/></pattern></defs>
+  <rect width="1280" height="300" rx="24" fill="#125452"/><rect width="1280" height="300" rx="24" fill="url(#p)"/>
+  <rect x="44" y="70" width="640" height="160" rx="16" fill="#125452"/>
+  <text x="60" y="146" font-size="62" font-weight="800" letter-spacing="-1.5" fill="#FFF">datacrusade-plugins</text>
+  <text x="62" y="196" font-size="27" fill="#D5F0EC">Tools that teach Claude a new trade.</text>
+  <g stroke="#0B2B2A" stroke-width="5" stroke-linejoin="round">
+    <g transform="translate(732 66)"><rect width="150" height="168" rx="14" fill="#FFC53D"/><path d="M45 74a30 30 0 0 1 60 0z" fill="#FFF"/><rect x="35" y="72" width="80" height="12" rx="6" fill="#FFF"/></g>
+    <g transform="translate(906 66)"><rect width="150" height="168" rx="14" fill="#FF8A5B"/><path d="M48 46h20a9 9 0 1 1 18 0h18v20a9 9 0 1 1 0 18v14H48z" fill="#FFF"/></g>
+    <g transform="translate(1080 66)"><rect width="150" height="168" rx="14" fill="#A9D8FF"/><rect x="41" y="38" width="68" height="24" rx="5" fill="#FFF"/><rect x="41" y="70" width="68" height="24" rx="5" fill="#FFF"/><path d="M54 50h.1M54 82h.1" stroke-linecap="round" stroke-width="8"/></g>
+  </g>
+  <g font-size="22" font-weight="700" fill="#0B2B2A" text-anchor="middle"><text x="807" y="206">Skills</text><text x="981" y="206">Plugins</text><text x="1155" y="206">MCP servers</text></g>
+</svg>

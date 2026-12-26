@@ -1,0 +1,83 @@
+# Checks every plugin, then releases each new version that reaches main.
+# Anthropic's directory reads main by itself, so nothing is uploaded from here.
+name: Plugins
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugins-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check the plugin folders
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # The first push to a branch has no earlier commit to compare with.
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=""
+          node scripts/check.mjs $BASE
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - name: Validate the marketplace
+        run: claude plugin validate . --strict
+      - name: Validate each plugin for Anthropic's directory
+        run: |
+          status=0
+          for dir in plugins/*/; do
+            echo "::group::$dir"
+            claude plugin validate "$dir" --profile directory --strict || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  release:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Release each new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for dir in plugins/*/; do
+            dir=${dir%/}
+            name=$(jq -r .name "$dir/.claude-plugin/plugin.json")
+            version=$(jq -r .version "$dir/.claude-plugin/plugin.json")
+            tag="$name--v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "$tag is already released"
+              continue
+            fi
+            last=$(git tag --list "$name--v*" --sort=-v:refname | head -1)
+            {
+              echo "Changes in \`$dir\`:"
+              echo
+              git log --no-merges --format='- %s (%h)' ${last:+"$last.."}HEAD -- "$dir"
+              echo
+              echo "Update with \`claude plugin update $name@datacrusade-plugins\`."
+            } > "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$name $version" --notes-file "$RUNNER_TEMP/notes.md"
+          done

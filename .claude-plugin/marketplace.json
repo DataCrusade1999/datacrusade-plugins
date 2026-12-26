@@ -1,0 +1,16 @@
+{
+  "name": "datacrusade-plugins",
+  "description": "Skills, plugins and MCP servers for Claude by DataCrusade1999",
+  "owner": {
+    "name": "Ashutosh Pandey",
+    "url": "https://github.com/DataCrusade1999"
+  },
+  "plugins": [
+    {
+      "name": "repo-foreman",
+      "source": "./plugins/repo-foreman",
+      "description": "Runs your GitHub project from loose plan to merged pull request",
+      "category": "productivity"
+    }
+  ]
+}

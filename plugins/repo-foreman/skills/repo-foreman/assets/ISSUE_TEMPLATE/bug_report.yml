@@ -1,0 +1,54 @@
+name: Bug report
+description: Something is broken
+labels: ["bug"]
+body:
+  - type: input
+    id: tldr
+    attributes:
+      label: TL;DR
+      description: One or two plain sentences. What goes wrong, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a state anyone can get to, and give the exact input. If you can't reproduce it, say so and describe what you saw and when.
+      placeholder: |
+        1. Open ...
+        2. Choose ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the full error message. Screenshots help. Remove passwords, keys and personal data.
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      # GitHub preselects the first option, so a skipped question must not claim anything.
+      options:
+        - Not sure
+        - Every time
+        - Sometimes
+        - Once so far
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Version, and the browser or operating system.
+    validations:
+      required: true

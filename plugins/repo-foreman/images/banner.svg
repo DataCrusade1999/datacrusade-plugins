@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" role="img" aria-labelledby="t d" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title id="t">Repo Foreman</title>
+  <desc id="d">A hard hat next to the name Repo Foreman, and a project board with cards moving from To do to Done.</desc>
+  <rect width="1280" height="400" rx="24" fill="#FFC53D"/>
+  <!-- hazard strip -->
+  <clipPath id="c"><path d="M0 372H1280V376a24 24 0 0 1-24 24H24A24 24 0 0 1 0 376Z"/></clipPath>
+  <g clip-path="url(#c)"><rect y="372" width="1280" height="28" fill="#1D1B16"/>
+    <path fill="#FFC53D" d="M20 400l28-28h28l-28 28zM100 400l28-28h28l-28 28zM180 400l28-28h28l-28 28zM260 400l28-28h28l-28 28zM340 400l28-28h28l-28 28zM420 400l28-28h28l-28 28zM500 400l28-28h28l-28 28zM580 400l28-28h28l-28 28zM660 400l28-28h28l-28 28zM740 400l28-28h28l-28 28zM820 400l28-28h28l-28 28zM900 400l28-28h28l-28 28zM980 400l28-28h28l-28 28zM1060 400l28-28h28l-28 28zM1140 400l28-28h28l-28 28zM1220 400l28-28h28l-28 28z"/></g>
+  <!-- hard hat -->
+  <g stroke="#1D1B16" stroke-width="7" stroke-linejoin="round">
+    <path d="M84 136a62 62 0 0 1 124 0z" fill="#FFF"/>
+    <path d="M128 78q18-10 36 0v58h-36z" fill="#FF7A1A"/>
+    <rect x="66" y="132" width="160" height="20" rx="10" fill="#FFF"/>
+  </g>
+  <text x="66" y="238" font-size="78" font-weight="800" letter-spacing="-2" fill="#1D1B16">Repo Foreman</text>
+  <text x="68" y="288" font-size="28" fill="#1D1B16">Runs your GitHub project,</text>
+  <text x="68" y="324" font-size="28" fill="#1D1B16">from loose plan to merged pull request.</text>
+  <!-- board -->
+  <g transform="translate(690 52)">
+    <rect width="526" height="280" rx="16" fill="#1D1B16"/>
+    <g font-size="17" font-weight="700" fill="#FFF"><text x="24" y="38">To do</text><text x="194" y="38">In progress</text><text x="364" y="38">Done</text></g>
+    <g fill="#FFF">
+      <rect x="20" y="56" width="146" height="86" rx="8"/><rect x="20" y="154" width="146" height="86" rx="8"/>
+      <rect x="190" y="56" width="146" height="86" rx="8"/>
+      <rect x="360" y="56" width="146" height="62" rx="8"/><rect x="360" y="130" width="146" height="62" rx="8"/>
+    </g>
+    <g fill="#1D1B16" font-size="15" font-weight="600">
+      <text x="32" y="81">Overdue list</text><text x="32" y="179">Pick a source</text><text x="202" y="81">Due dates</text>
+      <text x="372" y="81">CSV export</text><text x="372" y="155">Search</text>
+    </g>
+    <g font-size="13" font-weight="700">
+      <rect x="32" y="100" width="118" height="26" rx="13" fill="#FFD9C2"/><text x="43" y="118" fill="#7A2E00">Blocked by #41</text>
+      <rect x="32" y="198" width="114" height="26" rx="13" fill="#DDE7FF"/><text x="43" y="216" fill="#1B3A8A">Needs decision</text>
+      <rect x="202" y="100" width="36" height="26" rx="13" fill="#FFE7A3"/><text x="213" y="118" fill="#5C4300">p1</text>
+      <rect x="244" y="100" width="66" height="26" rx="13" fill="#ECEAE4"/><text x="255" y="118" fill="#3B382F">size: s</text>
+    </g>
+    <g fill="none" stroke="#1F8A4C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M374 99l6 6 11-12M374 173l6 6 11-12"/></g>
+    <g font-size="13" fill="#4A463B"><text x="400" y="105">Closed</text><text x="400" y="179">Closed</text></g>
+  </g>
+</svg>

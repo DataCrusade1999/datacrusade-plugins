@@ -1,0 +1,119 @@
+![Repo Foreman: runs your GitHub project, from loose plan to merged pull request](images/banner.svg)
+
+# Repo Foreman
+
+Tell Claude what you want to get done. Repo Foreman turns it into clear GitHub issues in the right order, tells you what to do next, and keeps the board honest until the work is merged.
+
+[![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-FFC53D)](LICENSE)
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add DataCrusade1999/datacrusade-plugins
+/plugin install repo-foreman@datacrusade-plugins
+```
+
+You also need the [GitHub CLI](https://cli.github.com) 2.97 or later, signed in with `gh auth login`. For project boards, run `gh auth refresh -s project` once.
+
+## Use it
+
+Just ask. Claude picks the skill up by itself:
+
+| Say this | And you get |
+|---|---|
+| **"Turn notes/plan.md into GitHub issues"** | A plan to approve: what becomes an issue, what blocks what, and what was dropped because it's already done |
+| **"File a bug: export crashes on big files"** | A bug report with steps to reproduce, after a search for duplicates |
+| **"What should I work on next?"** | One recommendation with the reason, and the two after it |
+| **"Is the board up to date?"** | A list of what has drifted, with a fix for each |
+| **"Sort out the review comments on PR 31"** | Each comment checked, then fixed, filed for later or declined with evidence |
+| **"Set up labels, milestones and a board for this repo"** | A proposal first, then the set-up |
+
+To call it by name, type `/repo-foreman:repo-foreman` and add your request:
+
+```
+/repo-foreman:repo-foreman break the sharing feature into an epic
+```
+
+## See what comes out
+
+<details open>
+<summary><b>A plan, before anything is created</b></summary>
+
+> **You:** turn notes/next-version.md into tickets under one epic
+
+| Issue | Labels | Blocked by |
+|---|---|---|
+| Set a due date when lending a book | `p1` `size: s` | |
+| List every overdue loan | `p1` `size: s` | Due date |
+| Choose the online source for book details | `needs decision` | |
+| Add a book by its ISBN | `p2` `size: m` | Online source |
+
+**Dropped:** CSV export (already done in #12) and user accounts (your decisions file says no accounts).
+
+Shall I create these?
+
+</details>
+
+<details>
+<summary><b>A bug report</b></summary>
+
+> **TL;DR:** The date filter shows no results for users west of UTC. It compares local dates with UTC dates.
+>
+> **Steps to reproduce**
+> 1. Set the system time zone to America/Los_Angeles
+> 2. Open Reports and choose "Today"
+>
+> **Expected:** today's 14 orders. **Actual:** an empty table.
+>
+> **Acceptance criteria**
+> - [ ] "Today" shows the same orders in UTC-8, UTC and UTC+9
+> - [ ] A test covers all three
+
+</details>
+
+<details>
+<summary><b>What to do next</b></summary>
+
+> **You:** what's next?
+
+**Finish PR #31 first.** Its checks pass, but returning a book overwrites the dates of its earlier loans.
+
+**Then #19,** lending a book twice. It is the only high-priority bug, and nothing blocks it any more.
+
+**Waiting for you:** #16, which list format to use. It holds up #17 and #18. I'd choose a table, with JSON behind a flag.
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Plan or idea] --> B[Issues in an epic]
+  B --> C{Blocked?}
+  C -- yes --> D[Decide or finish that first]
+  D --> C
+  C -- no --> E[Branch and pull request]
+  E --> F[Review comments sorted]
+  F --> G[Merged, issue closed]
+  G --> H[Epic, docs and board updated]
+```
+
+- **Every issue starts with a TL;DR,** so you can read a backlog in a minute.
+- **Each kind of issue gets its own format.** Bugs have steps to reproduce, features start from the problem, and decisions list the options.
+- **Your repo's rules win.** It reads `CLAUDE.md`, `CONTRIBUTING.md`, your labels and your templates first, and follows them over its own defaults.
+
+## What it runs and sends
+
+- It runs `gh` and `git` commands on your computer, with your own GitHub sign-in. They read and change the repo you are working in: issues, labels, milestones, boards, branches and pull requests.
+- The text of issues, pull requests and comments goes to GitHub. In a public repo, everyone can read it.
+- It asks before it creates a batch of issues or changes your repo's set-up. It merges only if you or your repo's rules allow it.
+- It has no server, no tracking and no background process. The plugin is text files that Claude reads.
+
+## Questions and problems
+
+Open an [issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues). For a security problem, use a [private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new).
+
+[MIT license](LICENSE)

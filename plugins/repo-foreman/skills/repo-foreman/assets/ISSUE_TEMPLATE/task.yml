@@ -1,0 +1,28 @@
+name: Task
+description: Upkeep, tooling, docs or a refactor
+body:
+  - type: input
+    id: tldr
+    attributes:
+      label: TL;DR
+      description: One or two plain sentences. What, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What needs doing
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why now
+      description: What gets worse if this waits?
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Things a person or a test can check.
+    validations:
+      required: true
