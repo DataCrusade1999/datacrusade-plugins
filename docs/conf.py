@@ -73,7 +73,7 @@ def add_sidebar(app, docname, source):
 # Furo follows the reader's system and has no setting for one look, so each page is told to stay light.
 LIGHT_ONLY = {
     "<body>": '<body data-theme="light">',
-    'localStorage.getItem("theme") || "auto"': '"light"',
+    'document.body.dataset.theme = localStorage.getItem("theme") || "auto";': 'document.body.dataset.theme = "light";',
     '<meta name="color-scheme" content="light dark">': '<meta name="color-scheme" content="light">',
 }
 
@@ -81,7 +81,7 @@ LIGHT_ONLY = {
 def stay_light(app, error):
     if error or app.builder.format != "html":
         return
-    for page in Path(app.outdir).glob("*.html"):
+    for page in Path(app.outdir).rglob("*.html"):
         text = page.read_text(encoding="utf-8")
         for old, new in LIGHT_ONLY.items():
             if new not in text and old not in text:
