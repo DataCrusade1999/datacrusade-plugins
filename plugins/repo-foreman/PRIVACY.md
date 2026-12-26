@@ -6,7 +6,7 @@ Last updated: 26 December 2026
 
 ## What it reads
 
-When you ask for something, Claude uses the GitHub CLI (`gh`) and `git` on your computer to read what the task needs from the repo you are working in: files, issues, labels, milestones, boards, branches, pull requests and their comments. When you set up a repo, it also reads the repo's settings and who has access to it. These can hold personal data, such as GitHub usernames, names and what people wrote.
+When you ask for something, Claude uses the GitHub CLI (`gh`) and `git` on your computer to read what the task needs from the repo you are working in: files, issues, labels, milestones, boards, branches, pull requests and their comments. When you set up a repo, it also reads the repo's settings and who has access to it. If you choose so, it deletes merged branches and their work folders on your computer. What it reads can hold personal data, such as GitHub usernames, names and what people wrote.
 
 ## Where it goes
 

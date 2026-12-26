@@ -127,16 +127,26 @@ gh api -X PATCH "repos/{owner}/{repo}" -F allow_squash_merge=true -F allow_merge
 
 ### Branches after the merge
 
-The answer to question 4 sets one switch on GitHub: `gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true`. It works on later merges only. Local copies are yours to delete after each merge, if that was the answer:
+The answer to question 4 sets one switch on GitHub, which works on later merges only: `gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true`, or `false` if branches stay.
+
+If local copies go too, delete each one after its merge. First make sure that nothing gets lost:
 
 ```bash
 git rev-parse feat/57-large-export
 gh pr view 60 --json state,headRefOid --jq '.state, .headRefOid'   # MERGED, and the same commit
-git worktree remove <folder>                                       # if the branch has a folder of its own
-git branch -D feat/57-large-export
+git -C <folder> status --short --ignored                           # if the branch has a folder of its own
 ```
 
-`-D` is needed after a squash, because git can't see that the work arrived. That is why the two commits have to be the same: if they differ, the branch holds something that was never merged, so keep it and say so. `git worktree remove` refuses when the folder holds changes that were never committed. Don't force it. It says nothing about ignored files, such as a local settings file, so look first with `git status --short --ignored`. Never delete a long-lived branch, the branch of an open pull request, or one that another branch is still stacked on. Older branches that were there before the answer are a clean-up of their own: list them and ask.
+- **The commits differ:** the branch holds something that was never merged. Keep it and say so.
+- **The folder lists files:** deleting it deletes them, ignored ones such as local settings included. Go on only if all of them can be made again, like build output. Otherwise ask.
+
+```bash
+git worktree remove <folder>       # with a folder of its own. Never force it
+git switch dev                     # without one, if the branch is checked out; the branch PRs go into
+git branch -D feat/57-large-export # -d refuses after a squash, because git can't see that the work arrived
+```
+
+Never delete a long-lived branch or the branch of an open pull request, and keep the local copy of a branch while another is stacked on it. Branches that were there before the answer are a clean-up of their own: list them and ask.
 
 ## 5. Show, apply, read back
 

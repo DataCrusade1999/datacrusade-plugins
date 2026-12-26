@@ -22,6 +22,7 @@ Then ask only what is still open. Suggest the first option:
 | Which changes need an issue? | Every change except small ones that explain themselves, such as a typo or a wording fix in the docs. Or: every change. Or: only work that needs planning |
 | Where does a branch start? | On the branch that collects work, unless it is stacked on an open pull request. Or: never stacked |
 | What is a release, and who says yes? | For example "a merge into `main`; the owner, each time" |
+| What happens to a branch once it is merged? | It is deleted, on GitHub and on this computer. Or: on GitHub only. Or: it stays. Section 4 of `access-and-history.md` has the safe way |
 
 Write the answers into the repo's instructions for Claude, or into `CONTRIBUTING.md` if people outside need them too, so every later session and person follows the same rules:
 
