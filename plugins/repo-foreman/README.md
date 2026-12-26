@@ -27,7 +27,7 @@ Just ask. Claude picks the skill up by itself:
 | **"Set up labels, milestones and a board for this repo"** | A proposal first, then the set-up |
 | **"Is dev ready to go to main?"** | What the release would ship, and what is still open. It waits for your yes |
 | **"Agree on working rules for this repo"** | Three questions: what needs an issue, where branches start, who approves a release. The answers go into the repo |
-| **"Set this repo up. Who should be able to do what?"** | An interview: open to everyone, public but guarded, or private, and squash, rebase or merge commits. Then a table of settings to approve |
+| **"Set this repo up. Who should be able to do what?"** | An interview: who the repo is open to, how its history looks (squash, rebase or merge commits), and what happens to merged branches. Then a table of settings to approve |
 | **"Add a security policy"** | A `SECURITY.md` that names your project's real parts, with private reports switched on once you agree |
 | **"Do we need a contributing guide?"** | A question first: who may contribute? Then a `CONTRIBUTING.md` that fits the answer, or the advice to skip it |
 
@@ -108,9 +108,10 @@ flowchart LR
 ## What it runs and sends
 
 - It runs `gh` and `git` commands on your computer, with your own GitHub sign-in. They read and change the repo you are working in: issues, labels, milestones, boards, branches and pull requests, and files such as templates, `SECURITY.md` and `CONTRIBUTING.md`.
-- It changes repo settings only after showing you each one, and only with your yes: whether issues are on, who may open pull requests, how they are merged, branch rules, what runs in GitHub Actions, and private vulnerability reports. It archives a repo only if you say the project is finished.
+- It changes repo settings only after showing you each one, and only with your yes: whether issues are on, who may open pull requests, how they are merged, whether merged branches are deleted, branch rules, what runs in GitHub Actions, and private vulnerability reports. It archives a repo only if you say the project is finished.
 - The text of issues, pull requests and comments goes to GitHub. In a public repo, everyone can read it.
 - It asks before it creates a batch of issues or changes your repo's set-up. It merges only if you or your repo's rules allow it.
+- It asks once what should happen to merged branches. If you want them gone, it also deletes the copy on your computer, after checking that all of it was merged. Without an answer, it deletes none.
 - It has no server, no tracking and no background process. The plugin is text files that Claude reads.
 
 More in the [privacy policy](PRIVACY.md).

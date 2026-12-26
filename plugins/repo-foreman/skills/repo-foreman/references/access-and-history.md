@@ -1,6 +1,6 @@
 # Who the project is open to, and how its history looks
 
-A new repo starts with everything on: anyone can send code that runs in its checks, and all three merge buttons work. Both choices belong to the owner, so look, interview, show, and only then change something.
+A new repo starts with everything on: anyone can send code that runs in its checks, and all three merge buttons work, and merged branches pile up. These choices belong to the owner, so look, interview, show, and only then change something.
 
 1. Look
 2. Interview
@@ -33,6 +33,10 @@ Ask in one message, and leave out what you know already. Put your suggestion fir
    - Every step, in one straight line
    - Every step, and which ones belonged together
    - The same, but tidy: every change was tested on top of the one before it
+4. **What happens to a branch once it is merged?** Suggest the first, unless old branches are kept on purpose:
+   - It is deleted, on GitHub and on this computer
+   - It is deleted on GitHub, and the copy here stays
+   - It stays in both places
 
 ## 3. Who it is open to
 
@@ -121,6 +125,19 @@ gh api -X PATCH "repos/{owner}/{repo}" -F allow_squash_merge=true -F allow_merge
   -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 ```
 
+### Branches after the merge
+
+The answer to question 4 sets one switch on GitHub: `gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true`. It works on later merges only. Local copies are yours to delete after each merge, if that was the answer:
+
+```bash
+git rev-parse feat/57-large-export
+gh pr view 60 --json state,headRefOid --jq '.state, .headRefOid'   # MERGED, and the same commit
+git worktree remove <folder>                                       # if the branch has a folder of its own; refuses when it holds unsaved work
+git branch -D feat/57-large-export
+```
+
+`-D` is needed after a squash, because git can't see that the work arrived. That is why the two commits have to be the same: if they differ, the branch holds something that was never merged, so keep it and say so. Never delete a long-lived branch, the branch of an open pull request, or one that another branch is still stacked on. Older branches that were there before the answer are a clean-up of their own: list them and ask.
+
 ## 5. Show, apply, read back
 
 Show one table: the setting, what it is now, what it will be, and what the user will notice. Settings bind everyone who works there, so wait for a yes to this table, even after the interview. Then change only what is in it.
@@ -149,4 +166,4 @@ Write a branch rule to a file and send it with `gh api -X POST "repos/{owner}/{r
 - Protect long-lived branches from deletion before you turn on `delete_branch_on_merge`, or a promotion removes `dev`.
 - Leave `bypass_actors` out, unless the owner wants a way around the rules. Then say who has it.
 
-Afterwards, run the commands of section 1 again and compare. Write the two choices down where the working rules are (`flow.md`, section 1), with the reason, so nobody asks again. If the answer to "who may change the code" is new, bring the contributing guide in line (`setup.md`, section 6).
+Afterwards, run the commands of section 1 again and compare. Write the choices down where the working rules are (`flow.md`, section 1), with the reason, so nobody asks again. If the answer to "who may change the code" is new, bring the contributing guide in line (`setup.md`, section 6).

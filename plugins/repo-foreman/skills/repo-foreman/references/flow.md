@@ -31,6 +31,7 @@ Write the answers into the repo's instructions for Claude, or into `CONTRIBUTING
 - Every change starts with an issue. Small documentation fixes go straight to a pull request.
 - Branch off `dev`. Stack on another branch only when the work needs code that isn't merged yet.
 - A merge into `main` is a release. The owner approves each one.
+- A merged branch is deleted, on GitHub and locally.
 ```
 
 **Written rules get forgotten, so offer to make them hold.** GitHub's branch rules are the strongest way: pull requests only, passing checks, no force pushes and no deletion for `dev` and `main`. Look at what is there with `gh api "repos/{owner}/{repo}/rulesets"` first, and show the user what you would add, because it binds everyone. The hub's second plugin, [Foreman Guard](https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/plugins/foreman-guard), adds what branch rules can't: a check that each pull request closes a properly filed issue, and a stop on releases that nobody asked for. The user decides whether to get it.
