@@ -15,7 +15,9 @@ A marketplace of Claude Code plugins, one folder each under `plugins/`. `docs/pu
 
 No pull request merges without a review of its last commit, Dependabot's included.
 
-1. Wait until the checks pass, then comment `@coderabbitai review` and `@codex review`, unless they already reviewed this commit.
+1. Wait until the checks pass, then comment `@coderabbitai review` and `@codex review`, unless they already reviewed this commit. CodeRabbit looks at a pull request by itself only once, when it opens. "Review skipped" means it is waiting to be asked.
+   - It gives this repo about one free review an hour. "Review limit reached" names the wait. Wait it out for a release, and for other pull requests go on with step 2.
+   - In a stack, spend its review on the riskiest pull request, not on the first one.
 2. If neither has reviewed it after 15 minutes, or both say they are out of quota, run `/code-review medium <n> --comment`. Its findings go on the pull request like the bots' do. If it finds nothing, say so in a comment with the commit it read. A failed or refused run is not a review.
 3. Triage every finding. Confirm the problem yourself first, and judge the suggested fix separately. The reviewer's severity label is a hint.
 
