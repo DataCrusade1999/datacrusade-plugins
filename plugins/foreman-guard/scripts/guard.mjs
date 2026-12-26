@@ -17,7 +17,7 @@
 // The hook guards against a mistake, not against someone who wants to get past it: it can't see a script's contents
 // or a click in a browser. The branch rules on GitHub hold in every case, but can't know what the owner said.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -229,9 +229,9 @@ function repoRoot(dir) {
 }
 
 /** The rules of the checked-out branch, or else of the default branch, dev or develop as last fetched. */
-function rulesText(root, about) {
+function rulesText(root, about, asked) {
   if (existsSync(join(root, RULES))) return readFileSync(join(root, RULES), "utf8");
-  if (!/merge|release|push|ship|promote|publish|refs|graphql|create_or_update|delete_file/i.test(about)) return ""; // spares other repos the search
+  if (!asked && !/merge|release|push|ship|promote|publish|refs|graphql|create_or_update|delete_file/i.test(about)) return ""; // spares other repos the search
   for (const branch of ["HEAD", "dev", "develop"]) {
     const text = git(root, "show", `refs/remotes/origin/${branch}:${RULES}`);
     if (text) return text;
@@ -259,7 +259,14 @@ function afterCreate(input, repo, rules) {
 function hook() {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const root = repoRoot(process.env.CLAUDE_PROJECT_DIR ?? input.cwd);
-  const text = root && rulesText(root, JSON.stringify(input.tool_input ?? input.prompt ?? "") + input.tool_name);
+  const session = `foreman-guard-${String(input.session_id).replace(/[^\w-]/g, "")}`;
+  const file = join(tmpdir(), session); // the owner's yes
+  // Once used, it carries the call that used it: a plugin and a project's settings may both run this for one call.
+  const used = `${file}-used-${String(input.tool_use_id ?? "").replace(/[^\w-]/g, "")}`;
+  const allUsed = () => readdirSync(tmpdir()).filter((name) => name.startsWith(`${session}-used-`));
+  const prompt = input.hook_event_name === "UserPromptSubmit";
+  const asked = prompt && (existsSync(file) || allUsed().length > 0); // then any message may take it back
+  const text = root && rulesText(root, JSON.stringify(input.tool_input ?? input.prompt ?? "") + input.tool_name, asked);
   if (!text) return;
   let rules, broken;
   try {
@@ -269,13 +276,11 @@ function hook() {
     rules = { promotions: {}, release: ["main", "master"] };
   }
   const cwd = input.cwd ?? root;
-  const file = join(tmpdir(), `foreman-guard-${String(input.session_id).replace(/[^\w-]/g, "")}`);
-  const used = `${file}-used`;
   const before = input.hook_event_name === "PreToolUse";
-  if (input.hook_event_name === "UserPromptSubmit") {
+  if (prompt) {
     const wants = wantsRelease(String(input.prompt ?? ""), rules);
     if (wants) writeFileSync(file, "");
-    if (wants !== null) rmSync(used, { force: true });
+    if (wants !== null) for (const name of allUsed()) rmSync(join(tmpdir(), name), { force: true });
     if (wants === false) rmSync(file, { force: true });
     return;
   }
@@ -328,6 +333,7 @@ function hook() {
       return renameSync(file, used); // taken now, so that a second merge in the same turn finds nothing
     } catch {}
   }
+  if (input.tool_use_id && existsSync(used)) return; // this very call has it
   deny('This would release to users, and the owner has not asked for a release in this session. Show them what would ship, then stop. They can answer "make a release", as a message of its own. Do not look for another way to do it.');
 }
 

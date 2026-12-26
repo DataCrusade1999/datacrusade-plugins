@@ -166,6 +166,18 @@ test("blocked until the owner asks, and again after the release", () => {
   assert.equal(from(deep), true, "from a subfolder");
   rmSync(join(root, ".github/foreman.json"));
   assert.equal(from(deep), true, "rules from the fetched dev");
+  // "stop" counts there too, although it doesn't sound like a release.
+  say("make a release");
+  say("stop");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true, "taken back on a branch without rules");
+  // The plugin and a project's own settings may both run the hook for one call.
+  say("make a release");
+  const once = { hook_event_name: "PreToolUse", tool_use_id: "toolu_1", ...call };
+  assert.equal(run(once), false);
+  assert.equal(run(once), false, "the same call, asked twice");
+  assert.equal(run({ ...once, tool_use_id: "toolu_2" }), true, "another call");
+  say("stop");
+  assert.equal(run(once), true, "taken back");
   writeFileSync(join(root, ".github/foreman.json"), "{");
   assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false, "broken rules don't stop other work");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
