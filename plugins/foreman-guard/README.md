@@ -42,7 +42,7 @@ Type it as a message of its own: **"make a release"**, "yes, release it" or "shi
 
 Your yes opens one door: `gh pr merge <number>` for the pull request into a release branch. Claude can't make a release any other way in such a repo, not with `gh release create` and not by pushing a tag. Let a workflow do that after the merge, or do it yourself. If merges aren't releases in your repo, leave the `release` list empty, and this layer stops nothing.
 
-A push that names no branch, such as a plain `git push`, is stopped when it could reach a release branch: when that branch is checked out or is the one yours pushes to, when the same command changes the branch or the folder, or when git is set to push several branches (`push.default` is `matching`, or a remote has its own `push` or `mirror` setting). Name the branch to settle it, as in `git push origin feat/12-search`. If git's settings send even that to a release branch, Claude is told to say where it goes: `git push origin feat/12-search:feat/12-search`.
+A push that names no branch, such as a plain `git push`, is stopped when it could reach a release branch: when that branch is checked out or is the one yours pushes to, when the same command changes the branch, the folder or these settings, or when git is set to push several branches (`push.default` is `matching`, or a remote has its own `push` or `mirror` setting). Name the branch to settle it, as in `git push origin feat/12-search`. If git's settings send even that to a release branch, Claude is told to say where it goes: `git push origin feat/12-search:feat/12-search`.
 
 ## One file holds the rules
 
@@ -64,7 +64,7 @@ In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `m
 ## What it runs and sends
 
 - **In every Claude Code session,** hooks start a small Node script: when you send a message, and before and after a command or a merge runs. In a repo without a rules file, the script ends right there. A second script, for computers without Node.js, runs before each command.
-- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is a small folder in your computer's temp folder that stands for your yes, with the id of the command that used it.
+- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. Before a push, it also reads from git which branch is checked out, where the remotes are and how pushes are set up. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is a small folder in your computer's temp folder that stands for your yes, with the id of the command that used it.
 - It uses the GitHub CLI with your own sign-in to look up where a pull request goes, and what a new issue or pull request misses.
 - **On GitHub,** the check reads the pull request, its issue and the rules, with the read-only token of the run.
 - Set-up adds two files to your repo and, with your yes, changes its branch rules.

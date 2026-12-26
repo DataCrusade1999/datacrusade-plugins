@@ -39,7 +39,7 @@ Read the repo's written rules, its branches and its recent pull requests first. 
 | `release` | The branches whose merge reaches users. Claude needs the owner's word for each merge into them. `[]` if a merge isn't a release: then the stop in Claude Code is off, for `gh release create` and tags too, so say that to the user |
 | `names` | Optional. Names that the owner may use when they ask, as in "release my-app" |
 | `stacked` | Whether a pull request may go into the branch of another open one |
-| `issue` | `always`, `except-docs` (not when it only changes files that match `docs`) or `never`. If only planned work gets an issue, that is `never`: the check can't tell what was planned. `branch` holds with each of them, so with `never` don't make its number a must |
+| `issue` | `always`, `except-docs` (not when it only changes files that match `docs`) or `never`. If only planned work gets an issue, that is `never`: the check can't tell what was planned. `branch` holds with `never` too, so don't make its number a must there. Dependabot, Renovate and a documents-only change under `except-docs` are free of both |
 | `branch` | The naming rule. A group called `issue` must match the issue that the pull request closes. Leave it out for no rule |
 | `issueNeeds` | What a filed issue has to have. `tldr` is a first line that starts with `> **TL;DR:**`, or an issue form whose first field has the label `TL;DR`. Leave out what the repo doesn't use. The check on GitHub skips `board`, which its token can't read. An issue with the label `epic` needs none of the labels |
 

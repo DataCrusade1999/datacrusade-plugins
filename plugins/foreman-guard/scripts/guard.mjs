@@ -67,10 +67,22 @@ const request = (rules) => {
   );
 };
 
+/** Whether a message is nothing but what Claude Code sends by itself. Words around such a block are the owner's, and may take a yes back. */
+function automatic(prompt) {
+  let rest = prompt.trim();
+  if (/^\[SYSTEM NOTIFICATION/i.test(rest)) return true; // this kind has no end that could be told from words after it
+  for (let m, any = false; ; any = true) {
+    if (rest === "") return any;
+    m = /^<(task-notification|agent-message|cross-session-message|system-reminder)\b/i.exec(rest);
+    const end = m ? rest.indexOf(`</${m[1]}>`) : -1;
+    if (end < 0) return false;
+    rest = rest.slice(end + m[1].length + 3).trimStart();
+  }
+}
+
 /** true: the owner asks for a release. false: they said something else. null: nobody typed this. */
 export function wantsRelease(prompt, rules) {
-  // The whole message has to be one: words around a pasted one are the owner's, and may take a yes back.
-  if (/^\s*(?:\[SYSTEM NOTIFICATION|<(task-notification|agent-message|cross-session-message|system-reminder)\b[^]*<\/\1>\s*$)/i.test(prompt)) return null;
+  if (automatic(prompt)) return null;
   return request(rules).test(prompt.replace(/<(ide_\w+)>[^]*?<\/\1>/g, " ").replace(/’/g, "'").replace(/[ \t]+/g, " ").trim().toLowerCase());
 }
 
@@ -108,7 +120,7 @@ function looksLikeRelease(command, rules) {
   const text = plain(command);
   const has = (r) => r.test(text);
   const branches = ["\\b\\B", ...rules.release.map(escape)].join("|"); // \b\B matches nothing
-  const target = new RegExp(String.raw`[\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|refs/tags|\sv\d|--v\d`);
+  const target = new RegExp(String.raw`[\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|--branches|refs/tags|\sv\d|--v\d`);
   return (
     text.split("\n").some((line) => follows(line, /\bpr\s/, /\bmerge\b/)) ||
     changesRelease(text) ||
@@ -123,7 +135,7 @@ function looksLikeRelease(command, rules) {
 function pushes(command) {
   // Read twice, the second time with a quoted path such as "my folder" as one word.
   const joined = command.replace(/"[^"']*"|'[^"']*'|[`\\] /g, (quoted) => quoted.replace(/[\s;&|()]/g, "_"));
-  return [command, joined].flatMap((text) => plain(text).split(/[\n;&|()]/).map(pushed)).filter(Boolean);
+  return [command, joined].flatMap((text) => plain(text).replace(/(^|\s)\{|\}(?=\s|$)/g, " ").split(/[\n;&|()]/).map(pushed)).filter(Boolean);
 }
 
 function pushed(part) {
@@ -135,7 +147,7 @@ function pushed(part) {
       if (/^(-[cC]|--(git-dir|work-tree|namespace|config-env|attr-source))$/.test(words[i]) && !words[i + 1]?.startsWith("-")) i++; // its value
     }
     if (words[i + 1] !== "push") continue;
-    const rest = words.slice(i + 2).join(" ").replace(/(?<!\d)\d*>\S*/g, " ").trim().split(/\s+/);
+    const rest = words.slice(i + 2).join(" ").replace(/(?<!\d)\d*[<>]+ *\S*/g, " ").trim().split(/\s+/);
     return rest.filter((w, at) => w && !w.startsWith("-") && !/^(-o|--(push-option|repo|receive-pack|exec))$/.test(rest[at - 1]));
   }
   return null;
@@ -144,8 +156,8 @@ function pushed(part) {
 /** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
 export const openPush = (command) => pushes(command).some((names) => names.length < 2 || names.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w)));
 
-/** Whether a command goes to another branch or folder first, or changes what a push sends, so that this can't be known before it runs. */
-const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR|push\.default|remote\.[\w-]+\.(push|mirror)\b/.test(command);
+/** Whether a command goes to another branch or folder first, so that the checked-out branch can't be known before it runs. */
+const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR/.test(command);
 
 // Without --auto and --admin: a yes is for what the owner saw, not for what lands before the checks pass.
 const FLAG = String.raw` +(?:-[smrd]|--(?:squash|merge|rebase|delete-branch)|--match-head-commit[ =][0-9a-f]{7,40}|(?:-R|--repo)[ =](?:(?:https:\/\/)?github\.com\/)?[\w.-]+\/[\w.-]+)`;
@@ -300,24 +312,30 @@ const remotes = (dir) =>
     .sort((a, b) => (b[1] === "origin") - (a[1] === "origin"))
     .map((m) => m[2].toLowerCase());
 
-/** Whether one of these pushes, from this folder, can reach a release branch. Each is what `pushes` found: the remote, then the branches. */
-function reachesRelease(dir, rules, found) {
+/** Whether a push in this command, from this folder, can reach a release branch. */
+function reachesRelease(dir, rules, command) {
   const short = (ref) => ref.replace(/^\+?(refs\/heads\/)?/, "");
   const release = (ref) => rules.release.includes(short(ref));
   const branch = git(dir, "branch", "--show-current");
   const settings = git(dir, "config", "--get-regexp", "^(push\\.default|branch\\..*\\.merge|remote\\..*\\.(push|mirror))$")
     .split("\n")
-    .map((line) => [line.split(" ", 1)[0], line.slice(line.indexOf(" ") + 1)]);
+    .map((line) => [line.split(" ", 1)[0], line.slice(line.indexOf(" ") + 1)])
+    .filter(([key, value]) => !(key.endsWith(".mirror") && /^(false|no|off|0)$/i.test(value)));
   const mode = settings.findLast(([key]) => key === "push.default")?.[1];
   // "upstream", once called "tracking", sends a branch to the one it follows, whatever that is called.
-  const following = new Set(/^(upstream|tracking)$/.test(mode) ? settings.filter(([key, value]) => key.startsWith("branch.") && release(value)).map(([key]) => key.slice(7, -6)) : []);
-  return found.some(([to, ...refs]) => {
+  const upstream = /^(upstream|tracking)$/.test(mode);
+  const following = new Set(upstream ? settings.filter(([key, value]) => key.startsWith("branch.") && release(value)).map(([key]) => key.slice(7, -6)) : []);
+  // The command may change these settings before it pushes.
+  const changes = /push\.default|remote\.[\w-]+\.(push|mirror)\b/.test(command) || (upstream && /\s(checkout|switch|worktree|branch)\s|\.merge\b/.test(command));
+  // Each push: the remote, then the branches.
+  return pushes(command).some(([to, ...refs]) => {
     const own = settings.filter(([key]) => (to ? [`remote.${to}.push`, `remote.${to}.mirror`].includes(key) : key.startsWith("remote.")));
-    if (!refs.length) return release(branch) || following.has(branch) || mode === "matching" || own.length > 0; // the last two can send any number of branches
+    if (!refs.length) return changes || release(branch) || following.has(branch) || mode === "matching" || own.length > 0; // the last two can send any number of branches
     return refs.some((ref) => {
-      if (ref.includes(":")) return false; // says where it goes, and whatIsIt looked at that
+      if (/^\+?:$/.test(ref)) return true; // every branch that the remote has too
+      if (ref.includes(":")) return ref.includes("*") && rules.release.some((b) => glob(short(ref.split(":")[1])).test(b)); // whatIsIt looked at the others
       if (/^\+?(HEAD|@)$/.test(ref)) return release(branch); // goes to the branch of the same name, whatever the settings say
-      return following.has(short(ref)) || own.some(([, value]) => {
+      return changes || following.has(short(ref)) || own.some(([, value]) => {
         const [from, target] = value.split(":");
         return target !== undefined && release(target) && (from.includes("*") || short(from) === short(ref));
       });
@@ -385,8 +403,7 @@ function hook() {
   const command = String(input.tool_input?.command ?? "");
   const it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
   if (!it && before && rules.release.length) {
-    const found = pushes(command);
-    if (found.length && ((openPush(command) && moves(command)) || (reachesRelease(cwd, rules, found) && !elsewhere(remotes(cwd)))))
+    if (pushes(command).length && ((openPush(command) && moves(command)) || (reachesRelease(cwd, rules, command) && !elsewhere(remotes(cwd)))))
       deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. If it does name one, git's settings here send that to a release branch: say where it goes, as in \`git push origin feat/12-search:feat/12-search\`. Nothing is pushed to a release branch directly.`);
     return;
   }

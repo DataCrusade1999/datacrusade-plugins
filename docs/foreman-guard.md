@@ -45,7 +45,7 @@ Type it as a message of its own. It counts for one release and for two hours, an
 
 Your yes opens one door: `gh pr merge <number>` for the pull request into a release branch. `gh release create` and pushing a tag stay blocked. Let a workflow do that after the merge, or do it yourself.
 
-A push that names no branch, such as a plain `git push`, is stopped when it could reach a release branch: when that branch is checked out or is the one yours pushes to, when the same command changes the branch or the folder, or when git is set to push several branches (`push.default` is `matching`, or a remote has its own `push` or `mirror` setting). Name the branch to settle it, as in `git push origin feat/12-search`. If git's settings send even that to a release branch, Claude is told to say where it goes: `git push origin feat/12-search:feat/12-search`.
+A push that names no branch, such as a plain `git push`, is stopped when it could reach a release branch: when that branch is checked out or is the one yours pushes to, when the same command changes the branch, the folder or these settings, or when git is set to push several branches (`push.default` is `matching`, or a remote has its own `push` or `mirror` setting). Name the branch to settle it, as in `git push origin feat/12-search`. If git's settings send even that to a release branch, Claude is told to say where it goes: `git push origin feat/12-search:feat/12-search`.
 
 ## The rules file
 
