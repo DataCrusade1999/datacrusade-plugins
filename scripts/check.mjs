@@ -5,6 +5,7 @@
 //   people who installed that version would never get the change. Needs the release tags.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { notes } from "./plugins.mjs";
 
 const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
@@ -36,6 +37,8 @@ for (const name of folders) {
   if (!plugin.description) fail(name, "no description");
   if (!plugin.author?.name) fail(name, "no author.name");
   if (!existsSync(`${dir}/LICENSE`)) fail(name, "no LICENSE");
+
+  if (plugin.version && !notes(dir, plugin.version)) fail(name, `CHANGELOG.md says nothing under "## ${plugin.version}". That text becomes the release notes.`);
 
   // The directory shows this README as the listing and wants 40 words outside code blocks.
   const readme = existsSync(`${dir}/README.md`) ? readFileSync(`${dir}/README.md`, "utf8") : "";
