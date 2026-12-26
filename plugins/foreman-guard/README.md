@@ -16,7 +16,7 @@ It works on its own, and is made to go with [Repo Foreman](https://github.com/Da
 /plugin install foreman-guard@datacrusade-plugins
 ```
 
-You also need Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in.
+It works on macOS, Linux and Windows. You also need Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in.
 
 **Without Node.js,** the plugin can't check anything. In a repo without rules, it stops nothing then either. In a repo with rules, it blocks whatever could be a merge, a release or a push, and tells you what to install or how to turn it off. On Windows, this part needs Git Bash, which comes with Git for Windows.
 

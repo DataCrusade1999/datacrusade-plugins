@@ -1,6 +1,6 @@
 # Get started
 
-You need [Claude Code](https://code.claude.com/docs). Each plugin's page says if it needs anything else.
+The plugins work on macOS, Linux and Windows. You need [Claude Code](https://code.claude.com/docs). Each plugin's page says if it needs anything else.
 
 ## 1. Add the marketplace
 
