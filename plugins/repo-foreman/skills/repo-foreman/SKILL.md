@@ -103,10 +103,14 @@ Recommend one, with the reason, and name the next two.
 
 ## From issue to merged PR
 
-1. **Branch** off the branch PRs go into, named `<type>/<issue>-<slug>`, such as `fix/57-large-export`. Move the card to In Progress:
+Does the change need an issue? The repo's own rule decides. Without one, file an issue for everything except a small change that explains itself, such as a typo or a wording fix in the docs; that goes straight to a PR.
+
+If work passes through more than one branch on its way to users (`dev`, `stage`, `main`), if PRs are stacked, or if the user wants to agree on such rules, read `references/flow.md` first.
+
+1. **Branch** off the branch PRs go into, not off whatever is checked out, named `<type>/<issue>-<slug>`, such as `fix/57-large-export`. Move the card to In Progress:
    `gh project item-edit <board-number> --owner <owner> --url <issue-url> --field Status --value "In Progress"`
 2. **Keep to the issue.** Something else you find becomes its own issue. If the scope changes, edit the issue, TL;DR included, so it still describes the work.
-3. **Open the PR** with `Closes #57` in the body, what changed and how it was checked. For several issues, repeat the word: `Closes #57, closes #58`. Then check that GitHub made the link: `gh pr view <n> --json closingIssuesReferences` should list every issue. GitHub closes the issue only when the PR merges into the default branch; for any other base, close it by hand once it lands.
+3. **Open the PR** with `Closes #57` in the body, what changed and how it was checked. For several issues, repeat the word: `Closes #57, closes #58`. Then check that GitHub made the link: `gh pr view <n> --json closingIssuesReferences` should list every issue. GitHub links and closes the issue only for the default branch; for any other base, see `references/flow.md`.
 4. **Title it for the history.** With squash merges the PR title normally becomes the commit subject, and release tools may read it for the version. If the repo uses Conventional Commits, choose the type by effect: a feature titled `chore:` ships without a release.
 5. **Sort every review comment**, from people and bots alike. Confirm the problem yourself, then judge the suggested fix separately; a real problem often comes with a wrong fix.
 
@@ -117,7 +121,7 @@ Recommend one, with the reason, and name the next two.
 | Decline | Doesn't hold up, or is a matter of taste you'd advise against | Reply with the evidence or the reason |
 
    A reviewer's severity label is a hint, not a verdict. A bug with real impact that the PR introduces blocks the merge, whatever its size. Put small follow-ups from one PR into one issue with a checklist, so the backlog doesn't fill with crumbs.
-6. **Merge** only with permission, once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime.
+6. **Merge** only with permission, and a merge into the branch users get is a release that needs its own yes. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime.
 7. **Close the loop.** Update the docs the change made out of date, in the same PR. When an epic's last sub-issue closes, check its "Done when" list, then close the epic and the milestone and mark them done in the roadmap. If something on the list is still missing, file it as a new sub-issue and keep the epic open. GitHub does none of that by itself, so this is where backlogs start to drift.
 
 ## Setting up a repo, and checking a backlog

@@ -30,6 +30,8 @@ Just ask. Claude picks the skill up by itself:
 | **"Is the board up to date?"** | A list of what has drifted, with a fix for each |
 | **"Sort out the review comments on PR 31"** | Each comment checked, then fixed, filed for later or declined with evidence |
 | **"Set up labels, milestones and a board for this repo"** | A proposal first, then the set-up |
+| **"Is dev ready to go to main?"** | What the release would ship, and what is still open. It waits for your yes |
+| **"Agree on working rules for this repo"** | Three questions: what needs an issue, where branches start, who approves a release. The answers go into the repo |
 | **"Add a security policy"** | A `SECURITY.md` that names your project's real parts, with private reports switched on once you agree |
 | **"Do we need a contributing guide?"** | A question first: who may contribute? Then a `CONTRIBUTING.md` that fits the answer, or the advice to skip it |
 
