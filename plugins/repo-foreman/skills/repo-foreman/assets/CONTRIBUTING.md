@@ -6,7 +6,7 @@
 |---|---|
 | A bug | <link to the issue form>, with steps to reproduce |
 | An idea or a question | <link to the issue form or Discussions> |
-| A security problem | [SECURITY.md](SECURITY.md), never a public issue |
+| A security problem | <link to the security policy>, never a public issue |
 
 ## Set up
 
@@ -17,9 +17,9 @@
 ## Make a change
 
 1. <Start from an issue. For anything larger than a small fix, wait until a maintainer agrees.>
-2. Branch off `<branch>`, named `<type>/<issue>-<slug>`.
+2. <Fork the repo, unless you can push to it.> Branch off `<branch>`, named like `fix/57-large-export`: the kind of change, the issue and a few words.
 3. Check your work: `<test command>`.
-4. Open a pull request into `<branch>` with `Closes #<issue>`, what changed and how you checked it.
+4. Open a pull request into `<branch>` with `Closes #57` (your issue's number), what changed and how you checked it.
 
 ## What to expect
 
