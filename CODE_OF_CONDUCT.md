@@ -19,9 +19,9 @@ This applies wherever this project meets people: issues, pull requests, discussi
 
 **Report it privately** to the maintainer, at the address in the [contributing guide](CONTRIBUTING.md). Say what happened and where. A link or a screenshot helps. You can also use **Report content** in the menu of a comment, which goes to GitHub.
 
-One person maintains this project, so there is no committee. You get a first answer within 7 days, and your name isn't passed on without your consent.
+One person maintains this project, so there is no committee. If you write to the maintainer, you get a first answer within 7 days, and your name isn't passed on without your consent.
 
-If the report is about the maintainer, [tell GitHub](https://support.github.com/contact/report-abuse).
+If the report is about the maintainer, [report it to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
 
 ## What happens then
 
