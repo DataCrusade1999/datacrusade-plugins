@@ -133,9 +133,9 @@ function looksLikeRelease(command, rules) {
 
 /** What each `git push` in a command names: the remote, then the branches. */
 function pushes(command) {
-  // Read twice, the second time with a quoted path such as "my folder" as one word.
-  const joined = command.replace(/"[^"']*"|'[^"']*'|[`\\] /g, (quoted) => quoted.replace(/[\s;&|()]/g, "_"));
-  return [command, joined].flatMap((text) => plain(text).replace(/(^|\s)\{|\}(?=\s|$)/g, " ").split(/[\n;&|()]/).map(pushed)).filter(Boolean);
+  // Read three times: as it is, then with a quoted path such as "my folder" as one word, inside other quotes or on its own.
+  const joined = (quoted) => command.replace(quoted, (text) => text.replace(/[\s;&|()]/g, "_"));
+  return [command, joined(/"[^"']*"|'[^"']*'|[`\\] /g), joined(/"[^"]*"|'[^']*'/g)].flatMap((text) => plain(text).replace(/(^|\s)\{|\}(?=\s|$)/g, " ").split(/[\n;&|()]/).map(pushed)).filter(Boolean);
 }
 
 function pushed(part) {
@@ -147,7 +147,8 @@ function pushed(part) {
       if (/^(-[cC]|--(git-dir|work-tree|namespace|config-env|attr-source))$/.test(words[i]) && !words[i + 1]?.startsWith("-")) i++; // its value
     }
     if (words[i + 1] !== "push") continue;
-    const rest = words.slice(i + 2).join(" ").replace(/(?<!\d)\d*[<>]+ *\S*/g, " ").trim().split(/\s+/);
+    const comment = words.findIndex((w, at) => at > i && w.startsWith("#"));
+    const rest = words.slice(i + 2, comment < 0 ? undefined : comment).join(" ").replace(/(?<!\d)\d*[<>]+ *\S*/g, " ").trim().split(/\s+/);
     return rest.filter((w, at) => w && !w.startsWith("-") && !/^(-o|--(push-option|repo|receive-pack|exec))$/.test(rest[at - 1]));
   }
   return null;
@@ -197,6 +198,8 @@ const updates = (pr) => pr.author?.is_bot && /^(app\/)?(dependabot|renovate)(\[b
 
 /** `openBranches`: branches of other open pull requests, which a stacked one can go into. */
 export function pullRequestProblems(pr, openBranches, rules, repo) {
+  // The way back down, which brings an urgent fix from a release branch to where it is missing.
+  if (rules.promotions[pr.headRefName] === pr.baseRefName && !pr.isCrossRepository) return [];
   const from = rules.promotions[pr.baseRefName];
   if (from) return pr.headRefName === from && !pr.isCrossRepository ? [] : [`Only \`${from}\` goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`.`];
   const problems = [];
@@ -326,14 +329,18 @@ function reachesRelease(dir, rules, command) {
   const upstream = /^(upstream|tracking)$/.test(mode);
   const following = new Set(upstream ? settings.filter(([key, value]) => key.startsWith("branch.") && release(value)).map(([key]) => key.slice(7, -6)) : []);
   // The command may change these settings before it pushes.
-  const changes = /push\.default|remote\.[\w-]+\.(push|mirror)\b/.test(command) || (upstream && /\s(checkout|switch|worktree|branch)\s|\.merge\b/.test(command));
+  const changes = /push\.default|remote\.[\w-]+\.(push|mirror)\b/i.test(command) || (upstream && /\bgit(\.exe)?\s+(-\S+\s+([^\s-]\S*\s+)?){0,3}(checkout|switch|worktree|branch)\b|\.merge\b/i.test(command));
   // Each push: the remote, then the branches.
   return pushes(command).some(([to, ...refs]) => {
     const own = settings.filter(([key]) => (to ? [`remote.${to}.push`, `remote.${to}.mirror`].includes(key) : key.startsWith("remote.")));
     if (!refs.length) return changes || release(branch) || following.has(branch) || mode === "matching" || own.length > 0; // the last two can send any number of branches
     return refs.some((ref) => {
       if (/^\+?:$/.test(ref)) return true; // every branch that the remote has too
-      if (ref.includes(":")) return ref.includes("*") && rules.release.some((b) => glob(short(ref.split(":")[1])).test(b)); // whatIsIt looked at the others
+      if (ref.includes("*")) {
+        const target = new RegExp(`^${ref.replace(/^\+/, "").split(":").at(-1).split("*").map(escape).join(".*")}$`); // in git, a * goes across slashes
+        return rules.release.some((b) => target.test(b) || target.test(`refs/heads/${b}`));
+      }
+      if (ref.includes(":")) return false; // whatIsIt looked at these
       if (/^\+?(HEAD|@)$/.test(ref)) return release(branch); // goes to the branch of the same name, whatever the settings say
       return changes || following.has(short(ref)) || own.some(([, value]) => {
         const [from, target] = value.split(":");

@@ -78,7 +78,7 @@ test("files written through a connected tool", () => {
 });
 
 test("a push that doesn't say which branch", () => {
-  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git push -o ci.skip origin", "git push > push.log", "git push origin 2> push.log", "git push origin < /dev/null", "& { git push origin }", "if ($ok) {git push}", '& "C:\\Program Files\\Git\\cmd\\git.exe" push', "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
+  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git push -o ci.skip origin", "git push # publish it", 'git -C "Ann\'s copy" push', "git push > push.log", "git push origin 2> push.log", "git push origin < /dev/null", "& { git push origin }", "if ($ok) {git push}", '& "C:\\Program Files\\Git\\cmd\\git.exe" push', "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
   for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push", 'git -C "release copy" push origin feat/1-x', 'git commit -m "push it"', "git push origin feat/1-x > push.log", "git push ${REMOTE} feat/1-x"]) assert.equal(openPush(s), false, s);
 });
 
@@ -110,14 +110,14 @@ const pr = (o) => pullRequestProblems({ baseRefName: "dev", headRefName: "fix/12
 
 test("pull requests that keep to the rules", () => {
   for (const o of [
-    {}, { baseRefName: "feat/3-y" }, { baseRefName: "stage", headRefName: "dev", body: "" }, { baseRefName: "main", headRefName: "stage", body: "" }, { author: { is_bot: true, login: "app/dependabot" }, body: "", headRefName: "dependabot/npm/x" },
+    {}, { baseRefName: "feat/3-y" }, { baseRefName: "stage", headRefName: "dev", body: "" }, { baseRefName: "main", headRefName: "stage", body: "" }, { baseRefName: "stage", headRefName: "main", body: "" }, { headRefName: "stage", body: "" }, { author: { is_bot: true, login: "app/dependabot" }, body: "", headRefName: "dependabot/npm/x" },
     { body: "", headRefName: "typo", files: [{ path: "README.md" }, { path: "docs/a/b.png" }] }, { isCrossRepository: true, headRefName: "patch-1" }, { body: "Closes #1, fixes #12" }, { body: "Closes a/b#12" }, { body: "Closes https://github.com/A/b/issues/12" },
   ]) assert.deepEqual(pr(o), [], JSON.stringify(o));
 });
 
 test("pull requests that don't", () => {
   for (const [o, words] of [
-    [{ baseRefName: "main" }, /Only `stage` goes into `main`/], [{ baseRefName: "main", headRefName: "stage", isCrossRepository: true }, /Only `stage`/], [{ baseRefName: "feat/9-gone" }, /Change the base to `dev`/],
+    [{ baseRefName: "main" }, /Only `stage` goes into `main`/], [{ baseRefName: "main", headRefName: "stage", isCrossRepository: true }, /Only `stage`/], [{ baseRefName: "stage", headRefName: "main", isCrossRepository: true }, /Only `dev`/], [{ baseRefName: "feat/9-gone" }, /Change the base to `dev`/],
     [{ author: { is_bot: true, login: "app/some-agent" }, body: "" }, /closes no issue/], [{ author: { is_bot: true, login: "app/dependabot" }, body: "", baseRefName: "main" }, /Only `stage`/],
     [{ body: "", files: [{ path: "README.md" }], changedFiles: 150 }, /closes no issue/],
     [{ body: "" }, /closes no issue/], [{ body: "Closes other/repo#12" }, /closes no issue/], [{ body: "<!-- Closes #12 -->" }, /closes no issue/], [{ body: "`Closes #12`" }, /closes no issue/], [{ body: "", files: [{ path: "README.md" }, { path: "src/a.md" }] }, /closes no issue/],
@@ -213,8 +213,8 @@ test("blocked until the owner asks, and again after the release", () => {
     set("--unset", key);
   }
   const asks = (blocked, ...commands) => commands.forEach((command) => assert.equal(run({ ...push, tool_input: { command } }), blocked, command));
-  asks(true, "git push origin :", "git push origin +:", "git push origin 'refs/heads/*:refs/heads/*'", "git -c push.default=upstream push origin dev", "git config remote.origin.push dev:main && git push origin dev");
-  asks(false, "git push origin 'refs/heads/feat/*:refs/heads/feat/*'", "git push origin :feat/1-x", "git branch -u origin/dev && git push");
+  asks(true, "git push origin :", "git push origin +:", "git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'refs/heads/*'", "git push origin '*'", "git push origin 'refs/*:refs/*'", "git push origin 'refs/heads/ma*'", "git -c Push.Default=matching push origin", "git -c push.default=upstream push origin dev", "git config remote.origin.push dev:main && git push origin dev");
+  asks(false, "git push origin 'refs/heads/feat/*:refs/heads/feat/*'", "git push origin 'feat/*'", "git push origin :feat/1-x", "git branch -u origin/dev && git push");
   set("remote.origin.mirror", "false");
   asks(false, "git push", "git push origin");
   set("remote.origin.mirror", "true");
@@ -222,7 +222,8 @@ test("blocked until the owner asks, and again after the release", () => {
   set("--unset", "remote.origin.mirror");
   set("push.default", "upstream");
   asks(true, "git branch -u origin/main && git push", "git config branch.dev.merge refs/heads/main && git push origin dev", "git checkout -b feat/1-x origin/main && git push origin feat/1-x");
-  asks(false, "cd x && git push origin feat/1-x", "git checkout -b feat/1-x origin/main && git push origin feat/1-x:feat/1-x");
+  asks(true, "git -C . branch -u origin/main && git push origin dev", "git config branch.dev.Merge refs/heads/main && git push origin dev");
+  asks(false, "git commit -m 'fix branch naming' && git push", "cd x && git push origin feat/1-x", "git checkout -b feat/1-x origin/main && git push origin feat/1-x:feat/1-x");
   for (const [follows, blocked] of [["main", true], ["dev", false]]) {
     set("branch.dev.merge", `refs/heads/${follows}`);
     for (const command of ["git push", "git push origin", "git push -u origin dev", "git push origin feat/1-x dev"]) assert.equal(run({ ...push, tool_input: { command } }), blocked, `${command}: upstream, and dev follows ${follows}`);
@@ -262,6 +263,17 @@ test("blocked until the owner asks, and again after the release", () => {
   assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false, "broken rules don't stop other work");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
   rmSync(root, { recursive: true });
+});
+
+test("a pattern that takes in a release branch with a slash in its name", () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-slash-"));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github/foreman.json"), JSON.stringify({ ...rules, release: ["release/stable"] }));
+  spawnSync("git", ["init", "-q", "-b", "dev", root]);
+  const denied = (command) => spawnSync(process.execPath, [fileURLToPath(new URL("guard.mjs", import.meta.url))], { env: { ...process.env, CLAUDE_PROJECT_DIR: root }, input: JSON.stringify({ session_id: "slash", hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, cwd: root }), encoding: "utf8" }).stdout.includes('"deny"');
+  assert.equal(denied("git push origin 'refs/heads/*:refs/heads/*'"), true);
+  assert.equal(denied("git push origin 'refs/heads/feat/*:refs/heads/feat/*'"), false);
+  rmSync(root, { recursive: true, force: true });
 });
 
 test("one yes lets one merge through, also when two start at the same moment", async () => {

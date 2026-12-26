@@ -28,7 +28,7 @@ Claude shows you the rules, and sets them up once you agree. Until a repo has a 
 | **A check** on every pull request | One without an issue, into the wrong branch, or with an issue that isn't filed properly | Stop someone who may change the branch rules or the workflow |
 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for | See a click in a browser, or what a script does |
 
-A pull request that `promotions` allows, such as `dev` into `main`, needs no issue of its own.
+A pull request that `promotions` allows, such as `dev` into `main`, needs no issue of its own. Neither does one the other way, which brings an urgent fix back to `dev`.
 
 > [!IMPORTANT]
 > The stop in Claude Code guards against mistakes. It isn't a lock, and it works only in sessions started in your repo with the plugin on. A command goes through if the plugin can't start or its check takes more than a minute. The branch rules are what holds for everyone.
