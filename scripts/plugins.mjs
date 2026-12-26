@@ -4,10 +4,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 export const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
-/** What a plugin's CHANGELOG.md says about a version. Only a heading with a version number starts a section. */
+/** What a plugin's CHANGELOG.md says about a version. Every heading with a version number starts a section, in a code block too. */
 export function notes(dir, version) {
   const text = existsSync(`${dir}/CHANGELOG.md`) ? readFileSync(`${dir}/CHANGELOG.md`, "utf8") : "";
-  const [, ...parts] = text.split(/^##\s+\[?(\d+\.\d+\.\d+)\b.*$/m); // a version, its text, the next version, its text ...
+  const [, ...parts] = text.split(/^##\s+\[?(\d+\.\d+\.\d+[\w.+-]*).*$/m); // a version, its text, the next version, its text ...
   const at = parts.findIndex((part, i) => i % 2 === 0 && part === version);
   return at < 0 ? "" : parts[at + 1].trim();
 }
