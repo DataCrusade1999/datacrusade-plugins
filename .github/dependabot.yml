@@ -30,6 +30,24 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # The linters. The tools and fonts that draw the pictures (images/) have no entry: a new version would change every picture.
+  - package-ecosystem: npm
+    directory: /.github/lint
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    groups:
+      lint:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /.github/lint
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+
   # The docs site.
   - package-ecosystem: pip
     directory: /docs

@@ -1,0 +1,12 @@
+{
+  "name": "lint",
+  "private": true,
+  "description": "Pins the linters that CI runs: oxlint for JavaScript, markdownlint for the pages",
+  "dependencies": {
+    "markdownlint-cli2": "0.25.0",
+    "oxlint": "1.99.0"
+  },
+  "overrides": {
+    "katex": "0.19.2"
+  }
+}

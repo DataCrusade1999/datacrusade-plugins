@@ -1,6 +1,6 @@
 # Checks every plugin, then releases each new version that reaches main.
 # Anthropic's directory reads main by itself, so nothing is uploaded there from here.
-# Every job but the release is a required check in the branch rulesets, by its name:
+# Every job but the last two is a required check in the branch rulesets, by its name:
 # rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
@@ -14,6 +14,7 @@ permissions:
 
 concurrency:
   group: plugins-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # a new push makes the old checks pointless; never stop a release
 
 jobs:
   check:
@@ -39,6 +40,10 @@ jobs:
       - name: Check the plugin folders
         id: folders
         run: node scripts/check.mjs 2>&1 | tee "$LOGS/folders.txt"
+      - name: Test the hub's scripts
+        id: scripts
+        if: always()
+        run: node --test --test-reporter=spec scripts/hub.test.mjs 2>&1 | tee "$LOGS/scripts.txt"
       - name: Test Foreman Guard
         id: gate
         if: always()
@@ -73,9 +78,83 @@ jobs:
         if: always()
         env:
           OUTCOMES: >-
-            {"folders":"${{ steps.folders.outcome }}","gate":"${{ steps.gate.outcome }}","pack":"${{ steps.pack.outcome }}",
+            {"folders":"${{ steps.folders.outcome }}","scripts":"${{ steps.scripts.outcome }}","gate":"${{ steps.gate.outcome }}","pack":"${{ steps.pack.outcome }}",
             "market":"${{ steps.market.outcome }}","directory":"${{ steps.directory.outcome }}"}
         run: node scripts/summary.mjs check
+
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOGS: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install the linters
+        id: install
+        run: |
+          mkdir -p "$LOGS"
+          npm ci --prefix .github/lint --no-audit --no-fund
+          echo "$PWD/.github/lint/node_modules/.bin" >> "$GITHUB_PATH"
+          docker build --quiet --tag actionlint - < .github/lint/Dockerfile
+      # As in the job above: each one runs, whatever the others say.
+      - name: JavaScript
+        id: javascript
+        if: always() && steps.install.outcome == 'success'
+        run: oxlint --deny-warnings 2>&1 | tee "$LOGS/javascript.txt"
+      - name: Markdown
+        id: markdown
+        if: always() && steps.install.outcome == 'success'
+        run: markdownlint-cli2 2>&1 | tee "$LOGS/markdown.txt"
+      - name: Workflows
+        id: workflows
+        if: always() && steps.install.outcome == 'success'
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo actionlint -no-color 2>&1 | tee "$LOGS/workflows.txt"
+      - name: Shell scripts
+        id: shell
+        if: always() && steps.install.outcome == 'success'
+        run: git ls-files -z '*.sh' | xargs -0 docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint shellcheck actionlint 2>&1 | tee "$LOGS/shell.txt"
+      - name: Python
+        id: python
+        if: always() && steps.install.outcome == 'success'
+        run: git ls-files -z '*.py' | xargs -0 docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint pyflakes actionlint 2>&1 | tee "$LOGS/python.txt"
+      # Only links between files here. links.yml looks at other sites, which may be down for reasons of their own.
+      - name: Links
+        id: links
+        if: always()
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --include-fragments --fallback-extensions md --exclude-path node_modules --no-progress .
+          output: dist/links.txt
+          jobSummary: false
+      - name: Pictures
+        id: drawings
+        if: always()
+        run: |
+          {
+            pip install --quiet --require-hashes -r images/requirements.txt
+            npm ci --prefix images --no-audit --no-fund
+            python images/art.py images/node_modules/@fontsource-variable
+            git diff --exit-code --stat -- '*.svg'
+          } 2>&1 | tee "$LOGS/drawings.txt"
+      - name: Summary
+        if: always()
+        env:
+          OUTCOMES: >-
+            {"javascript":"${{ steps.javascript.outcome }}","markdown":"${{ steps.markdown.outcome }}","workflows":"${{ steps.workflows.outcome }}",
+            "shell":"${{ steps.shell.outcome }}","python":"${{ steps.python.outcome }}","links":"${{ steps.links.outcome }}","drawings":"${{ steps.drawings.outcome }}"}
+        run: node scripts/summary.mjs lint
 
   # The hooks start programs and a shell script, and that is where the systems differ.
   systems:
@@ -167,10 +246,12 @@ jobs:
 
   release:
     name: release
-    needs: [check, systems]
+    needs: [check, lint, systems]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      names: ${{ steps.pack.outputs.names }}
     permissions:
       contents: write # create the tag and the release
       id-token: write # sign the provenance
@@ -206,3 +287,31 @@ jobs:
           RESULT: ${{ job.status }}
           RELEASED: ${{ steps.pack.outputs.names }}
         run: node scripts/summary.mjs release
+
+  # Downloads what just went out and checks it the way the release notes tell everyone to.
+  verify:
+    name: verify the release
+    needs: release
+    if: needs.release.outputs.names
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Verify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAMES: ${{ needs.release.outputs.names }}
+        run: |
+          if node scripts/release.mjs verify "$NAMES" 2>&1 | tee verify.txt; then
+            { printf '## 🔏 The release is genuine\n\n'; sed 's/^/- /' verify.txt; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ The release is out, but it did not pass its own check\n\n~~~~text\n'; tail -30 verify.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

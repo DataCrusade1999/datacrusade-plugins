@@ -1,8 +1,10 @@
 """Draws the hub's pictures in the Overprint look of riso-tape. Text becomes outlines, because GitHub loads no fonts.
 
-  pip install fonttools brotli uharfbuzz
-  npm install --prefix fonts @fontsource-variable/bricolage-grotesque @fontsource-variable/grenze-gotisch
-  python images/art.py fonts/node_modules/@fontsource-variable
+  pip install --require-hashes -r images/requirements.txt
+  npm ci --prefix images
+  python images/art.py images/node_modules/@fontsource-variable
+
+CI does the same and fails if a picture in the repo differs.
 
 Colours, dots, shadows and the offset second ink: https://github.com/DataCrusade1999/riso-tape (DESIGN.md, section 2).
 Fonts: Bricolage Grotesque and Grenze Gotisch, both under the SIL Open Font License.

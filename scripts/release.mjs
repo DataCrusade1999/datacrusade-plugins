@@ -2,12 +2,13 @@
 // Releases each plugin whose version has no tag yet.
 //   node scripts/release.mjs pack              builds dist/<name>-<version>.tar.gz; pull requests run this too
 //   node scripts/release.mjs publish <bundle>  creates the releases, with the archive and its signed provenance
+//   node scripts/release.mjs verify <names>    downloads what was released and checks it as anyone else would
 // Releases are immutable, so each one is made as a draft, filled, and only then published.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { git, notes, plugins } from "./plugins.mjs";
 
-const [, , step, bundle] = process.argv;
+const [, , step, given] = process.argv; // the bundle, or the names
 const fresh = plugins().filter((p) => p.isNew);
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
@@ -29,7 +30,7 @@ if (step === "pack") {
     if (draft === "false") continue;
     if (draft === "true") gh("release", "delete", p.tag, "--yes");
 
-    copyFileSync(bundle, `dist/${p.archive}.sigstore.json`);
+    copyFileSync(given, `dist/${p.archive}.sigstore.json`);
     writeFileSync("dist/notes.md", `## What changed
 
 ${notes(p.dir, p.version)}
@@ -62,7 +63,15 @@ gh attestation verify ${p.archive} -R ${repo} \\
     gh("release", "edit", p.tag, "--draft=false");
     console.log(`Released ${p.tag}`);
   }
+} else if (step === "verify") {
+  const repo = process.env.GITHUB_REPOSITORY;
+  for (const p of plugins().filter(({ name }) => given.split(",").includes(name))) {
+    gh("release", "download", p.tag, "-R", repo, "-p", p.archive, "-D", "dist");
+    gh("attestation", "verify", `dist/${p.archive}`, "-R", repo, "--signer-workflow", `${repo}/.github/workflows/plugins.yml`, "--source-ref", "refs/heads/main");
+    if (gh("api", `repos/${repo}/releases/tags/${p.tag}`, "--jq", ".immutable") !== "true") throw new Error(`${p.tag} can still be changed. Turn on immutable releases in the repo's settings.`);
+    console.log(`${p.tag} is genuine and can't be changed`);
+  }
 } else {
-  console.error("Usage: release.mjs pack | publish <bundle>");
+  console.error("Usage: release.mjs pack | publish <bundle> | verify <names>");
   process.exit(2);
 }

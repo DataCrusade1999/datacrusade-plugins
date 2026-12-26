@@ -1,0 +1,18 @@
+// markdownlint, for what a reader or a screen reader notices: headings in order, a text for every picture,
+// links that say where they lead. The rules about how the source looks are off.
+{
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules", "docs/_build", "dist"],
+  "config": {
+    "default": true,
+    "line-length": false,
+    "no-inline-html": false,
+    "table-column-style": false,
+    "fenced-code-language": false,
+    "blanks-around-headings": false,
+    "blanks-around-lists": false,
+    "ol-prefix": false,
+    "first-line-heading": false, // front pages start with a picture, and GitHub writes the title of a wiki page
+    "no-emphasis-as-heading": false // the wiki's sidebar
+  }
+}

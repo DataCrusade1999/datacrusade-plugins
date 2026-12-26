@@ -1,0 +1,31 @@
+# Links to other sites break without a change here, so they are checked once a week and not in
+# pull requests, which would fail whenever another site is down. A failed run sends the owner an email.
+name: Links
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/links.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: links to other sites
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not checked: pages that need a sign-in, and links to a new issue or discussion, which GitHub sends to its sign-in page.
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          args: >-
+            --include-fragments --fallback-extensions md --max-retries 3 --no-progress
+            --exclude "^https://claude.ai/" --exclude "/(issues|discussions|advisories)/new" .

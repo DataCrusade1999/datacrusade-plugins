@@ -116,7 +116,7 @@ const WRITES = /^mcp__.*(push_files|create_or_update_file|delete_file)$/;
 /** null: no release. {pr, repo}: a merge, to look up; without a repo it is this one. {}: refused in any case, as is {file}. */
 export function whatIsIt(tool, input, rules) {
   if (!rules.release.length) return null; // nothing in this repo is a release
-  if (/merge_pull_request$/.test(tool)) return { pr: String(input.pullNumber ?? input.pull_number), repo: `${input.owner}/${input.repo}` };
+  if (tool.endsWith("merge_pull_request")) return { pr: String(input.pullNumber ?? input.pull_number), repo: `${input.owner}/${input.repo}` };
   if (WRITES.test(tool)) return !input.branch || rules.release.includes(input.branch) ? { file: true, repo: `${input.owner}/${input.repo}` } : null;
   const command = String(input.command ?? "");
   return soleMerge(command) ?? (looksLikeRelease(command, rules) ? {} : null);
