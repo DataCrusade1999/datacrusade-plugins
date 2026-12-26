@@ -1,0 +1,37 @@
+# Tests what ships on macOS. Not a required check, and a workflow of its own, so that neither a merge nor
+# a release waits for it: GitHub is often short of machines for macOS. A failure still gets fixed before a release.
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: works on macOS
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20 # the oldest that Foreman Guard supports
+      - name: Test Foreman Guard
+        shell: bash
+        run: |
+          if node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee guard.txt; then
+            printf '## ✅ Foreman Guard works on macOS\n\n%s tests passed.\n' "$(sed -n 's/^. pass //p' guard.txt)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ Foreman Guard fails on macOS\n\n~~~~text\n'; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

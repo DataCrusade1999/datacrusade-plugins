@@ -22,12 +22,12 @@ const CHECKS = {
   directory: ["Anthropic's directory", "Each plugin passes the directory's own checks", "See the log of this step"],
 };
 const LINTS = {
-  javascript: ["JavaScript", "No mistakes that oxlint knows", "`npm ci --prefix .github/lint`, then `.github/lint/node_modules/.bin/oxlint`"],
+  javascript: ["JavaScript", "No mistakes that oxlint knows", "`npm ci --prefix .github/lint`, then `.github/lint/node_modules/.bin/oxlint --deny-warnings`"],
   markdown: ["Pages", "Headings in order, a text for every picture, links that say where they lead", "`npm ci --prefix .github/lint`, then `.github/lint/node_modules/.bin/markdownlint-cli2`"],
-  workflows: ["Workflows", "GitHub can run them, and the commands in them are sound", "`actionlint`"],
+  workflows: ["Workflows", "GitHub can run them, and the commands in them are sound", "`SHELLCHECK_OPTS=--exclude=SC2016 actionlint`"],
   shell: ["Shell scripts", "No mistakes that shellcheck knows", "`shellcheck` with the file"],
   python: ["Python", "No mistakes that pyflakes knows", "`pyflakes` with the file"],
-  links: ["Links", "Links between the repo's own files lead somewhere", "`lychee --offline --include-fragments --fallback-extensions md .`"],
+  links: ["Links", "Links between the repo's own files lead somewhere", "`lychee`, with the options of this step in `.github/workflows/plugins.yml`"],
   drawings: ["Pictures", "Each is what `images/art.py` draws", "The first lines of `images/art.py` say how to draw them again"],
 };
 const ICON = { success: "✅", failure: "❌", cancelled: "🚫", skipped: "⏭️" };

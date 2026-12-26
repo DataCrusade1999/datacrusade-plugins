@@ -1,6 +1,6 @@
 # Checks every plugin, then releases each new version that reaches main.
 # Anthropic's directory reads main by itself, so nothing is uploaded there from here.
-# Every job but macOS, the release and its check is required by the branch rulesets, by its name:
+# Every job but the last two is a required check in the branch rulesets, by its name:
 # rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
@@ -146,8 +146,11 @@ jobs:
           {
             pip install --quiet --require-hashes -r images/requirements.txt
             npm ci --prefix images --no-audit --no-fund
+            git ls-files -z '*.svg' | xargs -0 rm # so that one which the script doesn't draw shows up as missing
             python images/art.py images/node_modules/@fontsource-variable
-            git diff --exit-code --stat -- '*.svg'
+            changed=$(git status --porcelain -- '*.svg')
+            echo "${changed:-Every picture is as the script draws it.}"
+            [ -z "$changed" ]
           } 2>&1 | tee "$LOGS/drawings.txt"
       - name: Summary
         if: always()
@@ -188,21 +191,6 @@ jobs:
             { printf '## ❌ Foreman Guard fails on %s\n\n~~~~text\n' "$SYSTEM"; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-
-  # Not required, and no release waits for it: GitHub is often short of machines for macOS. Look at it all the same.
-  macos:
-    name: works on macOS
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 20
-      - name: Test Foreman Guard
-        run: node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs
 
   dependency-review:
     name: dependency review
@@ -265,8 +253,6 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    outputs:
-      names: ${{ steps.pack.outputs.names }}
     permissions:
       contents: write # create the tag and the release
       id-token: write # sign the provenance
@@ -303,11 +289,11 @@ jobs:
           RELEASED: ${{ steps.pack.outputs.names }}
         run: node scripts/summary.mjs release
 
-  # Downloads what just went out and checks it the way the release notes tell everyone to.
+  # Downloads what this commit released and checks it the way the release notes tell everyone to.
   verify:
     name: verify the release
     needs: release
-    if: needs.release.outputs.names
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -322,10 +308,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          NAMES: ${{ needs.release.outputs.names }}
         run: |
-          if node scripts/release.mjs verify "$NAMES" 2>&1 | tee verify.txt; then
-            { printf '## 🔏 The release is genuine\n\n'; sed 's/^/- /' verify.txt; } >> "$GITHUB_STEP_SUMMARY"
+          if node scripts/release.mjs verify 2>&1 | tee verify.txt; then
+            { printf '## 🔏 What was released\n\n'; sed 's/^/- /' verify.txt; } >> "$GITHUB_STEP_SUMMARY"
           else
             { printf '## ❌ The release is out, but it did not pass its own check\n\n~~~~text\n'; tail -30 verify.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
             exit 1

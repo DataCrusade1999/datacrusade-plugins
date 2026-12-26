@@ -2,9 +2,9 @@
 //   node --test scripts/hub.test.mjs
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 
 const here = import.meta.dirname;
@@ -88,6 +88,25 @@ test("pack takes only versions without a tag, and only the plugin's files", (t) 
   assert.ok(files.includes("one/README.md") && files.every((f) => f === "" || f.startsWith("one/")), files.join());
   git("tag", "one--v1.1.0");
   assert.match(run("release.mjs", ["pack"]).out, /No new version/);
+});
+
+// The stand-in for gh is a shell script, which Windows doesn't start as a program.
+test("verify checks each release of this commit, and fails on one that can be changed or isn't genuine", { skip: process.platform === "win32" }, (t) => {
+  const { dir, git, run } = hub(t);
+  const bin = mkdtempSync(join(tmpdir(), "bin-"));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  writeFileSync(join(bin, "gh"), '#!/bin/sh\necho "$*" >> "$CALLS"\ncase "$1" in api) echo "$IMMUTABLE" ;; attestation) exit "$FORGED" ;; esac\n');
+  chmodSync(join(bin, "gh"), 0o755);
+  const calls = join(dir, "calls");
+  const env = { PATH: bin + delimiter + process.env.PATH, CALLS: calls, IMMUTABLE: "true", FORGED: "0", GITHUB_REPOSITORY: "o/r" };
+  assert.match(run("release.mjs", ["verify"], env).out, /released nothing/);
+  git("tag", "one--v1.1.0");
+  const good = run("release.mjs", ["verify"], env);
+  assert.equal(good.status, 0, good.out);
+  assert.match(good.out, /one--v1.1.0 is genuine/);
+  assert.match(readFileSync(calls, "utf8"), /attestation verify dist\/one-1.1.0.tar.gz -R o\/r --signer-workflow o\/r\/.github\/workflows\/plugins.yml --source-ref refs\/heads\/main/);
+  assert.match(run("release.mjs", ["verify"], { ...env, IMMUTABLE: "false" }).out, /can still be changed/);
+  assert.notEqual(run("release.mjs", ["verify"], { ...env, FORGED: "1" }).status, 0);
 });
 
 test("release.mjs does nothing without a step it knows", (t) => {
