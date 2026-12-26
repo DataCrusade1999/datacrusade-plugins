@@ -107,7 +107,8 @@ jobs:
           mkdir -p "$LOGS"
           npm ci --prefix .github/lint --no-audit --no-fund
           echo "$PWD/.github/lint/node_modules/.bin" >> "$GITHUB_PATH"
-          docker build --quiet --tag actionlint - < .github/lint/Dockerfile
+          docker build --quiet --target actionlint --tag actionlint - < .github/lint/Dockerfile
+          docker build --quiet --target lychee --tag lychee - < .github/lint/Dockerfile
       # As in the job above: each one runs, whatever the others say.
       - name: JavaScript
         id: javascript
@@ -132,12 +133,8 @@ jobs:
       # Only links between files here. links.yml looks at other sites, which may be down for reasons of their own.
       - name: Links
         id: links
-        if: always()
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: --offline --include-fragments --fallback-extensions md --exclude-path node_modules --no-progress .
-          output: dist/links.txt
-          jobSummary: false
+        if: always() && steps.install.outcome == 'success'
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --offline --include-fragments --fallback-extensions md --exclude-path node_modules --no-progress . 2>&1 | tee "$LOGS/links.txt"
       - name: Pictures
         id: drawings
         if: always()

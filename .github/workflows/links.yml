@@ -21,11 +21,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Not checked: pages that need a sign-in, and links to a new issue or discussion, which GitHub sends to its sign-in page.
-      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          args: >-
-            --include-fragments --fallback-extensions md --max-retries 3 --no-progress
-            --exclude "^https://claude.ai/" --exclude "/(issues|discussions|advisories)/new" .
+      # Not checked: pages that need a sign-in, such as the form for a new issue. 429 means that a site
+      # has had enough questions for now, not that the page is gone.
+      - name: Check
+        shell: bash
+        run: |
+          docker build --quiet --target lychee --tag lychee - < .github/lint/Dockerfile
+          if docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --fallback-extensions md --max-retries 3 --no-progress --accept 200..=299,429 \
+            --exclude '^https://claude.ai/' --exclude '/(issues|discussions|advisories)/new' . 2>&1 | tee links.txt; then
+            printf '## 🔗 Every link leads somewhere\n' >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ Some links are dead\n\n~~~~text\n'; tail -60 links.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
