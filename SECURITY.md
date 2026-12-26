@@ -30,7 +30,7 @@ One person maintains this repo.
 
 ## How a plugin is kept safe
 
-- Every change is a pull request. `main` only takes `dev`, and only when the checks pass.
+- Every change is a pull request with a review. `main` only takes `dev`, when the checks pass and the maintainer approves the release.
 - Commits on both branches are signed, and a release tag can't be moved or deleted.
 - Workflows use pinned actions and start with read-only access. CodeQL, secret scanning and [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/DataCrusade1999/datacrusade-plugins) watch the repo.
 - Each plugin's README says what it runs and sends.
