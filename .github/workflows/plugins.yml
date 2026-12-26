@@ -118,10 +118,11 @@ jobs:
         id: markdown
         if: always() && steps.install.outcome == 'success'
         run: markdownlint-cli2 2>&1 | tee "$LOGS/markdown.txt"
+      # SC2016 takes the backticks of Markdown for a command.
       - name: Workflows
         id: workflows
         if: always() && steps.install.outcome == 'success'
-        run: docker run --rm -v "$PWD:/repo:ro" -w /repo actionlint -no-color 2>&1 | tee "$LOGS/workflows.txt"
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo -e SHELLCHECK_OPTS=--exclude=SC2016 actionlint -no-color 2>&1 | tee "$LOGS/workflows.txt"
       - name: Shell scripts
         id: shell
         if: always() && steps.install.outcome == 'success'
@@ -130,11 +131,14 @@ jobs:
         id: python
         if: always() && steps.install.outcome == 'success'
         run: git ls-files -z '*.py' | xargs -0 docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint pyflakes actionlint 2>&1 | tee "$LOGS/python.txt"
-      # Only links between files here. links.yml looks at other sites, which may be down for reasons of their own.
+      # Only links between files here, also those that name this repo's main: they have to work once this is released.
+      # links.yml looks at other sites, which may be down for reasons of their own.
       - name: Links
         id: links
         if: always() && steps.install.outcome == 'success'
-        run: docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --offline --include-fragments --fallback-extensions md --exclude-path node_modules --no-progress . 2>&1 | tee "$LOGS/links.txt"
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --offline --include-fragments --fallback-extensions md --exclude-path node_modules --no-progress \
+            --remap 'https://github.com/DataCrusade1999/datacrusade-plugins/(blob|tree)/main/(?P<path>.*) file:///repo/$path' . 2>&1 | tee "$LOGS/links.txt"
       - name: Pictures
         id: drawings
         if: always()

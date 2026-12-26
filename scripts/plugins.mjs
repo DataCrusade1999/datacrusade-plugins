@@ -25,6 +25,6 @@ export function plugins() {
       }
       const tag = `${name}--v${version}`;
       const tags = git("tag", "--list", `${name}--v*`, "--sort=-v:refname").split("\n").filter(Boolean);
-      return { name, version, tag, dir: `plugins/${name}`, archive: `${name}-${version}.tar.gz`, isNew: tags.includes(tag), last: tags.find((t) => t !== tag) };
+      return { name, version, tag, dir: `plugins/${name}`, archive: `${name}-${version}.tar.gz`, isNew: !tags.includes(tag), last: tags.find((t) => t !== tag) };
     });
 }

@@ -28,6 +28,7 @@ jobs:
         run: |
           docker build --quiet --target lychee --tag lychee - < .github/lint/Dockerfile
           if docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --fallback-extensions md --max-retries 3 --no-progress --accept 200..=299,429 \
+            --remap 'https://github.com/DataCrusade1999/datacrusade-plugins/(blob|tree)/main/(?P<path>.*) file:///repo/$path' \
             --exclude '^https://claude.ai/' --exclude '/(issues|discussions|advisories)/new' . 2>&1 | tee links.txt; then
             printf '## 🔗 Every link leads somewhere\n' >> "$GITHUB_STEP_SUMMARY"
           else
