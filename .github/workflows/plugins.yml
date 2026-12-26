@@ -1,6 +1,6 @@
 # Checks every plugin, then releases each new version that reaches main.
 # Anthropic's directory reads main by itself, so nothing is uploaded there from here.
-# The names of the first four jobs are required checks in the branch rulesets:
+# Every job but the release is a required check in the branch rulesets, by its name:
 # rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
