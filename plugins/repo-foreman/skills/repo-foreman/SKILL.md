@@ -1,6 +1,6 @@
 ---
 name: repo-foreman
-description: Run a project on GitHub from plan to merged PR with issues, epics, sub-issues, blocked-by links, milestones, labels, a project board and a roadmap file. Use it whenever the user wants to file or rewrite a GitHub issue, turn a plan, idea list, spec or feedback into issues, break a feature into an epic, set up labels, milestones, issue templates, a security policy, a contributing guide or a board, decide what to work on next, check a backlog for drift, start a branch for an issue, open a PR that closes one, or sort review comments into fix now, follow-up issue or decline. Trigger even if they only say "track this", "make tickets", "plan this out on GitHub" or "what's left for the milestone". Not for Jira, Linear or other trackers, and not for reviewing code or debugging CI.
+description: Run a project on GitHub from plan to merged PR with issues, epics, sub-issues, blocked-by links, milestones, labels, a project board and a roadmap file. Use it whenever the user wants to file or rewrite a GitHub issue, turn a plan, idea list, spec or feedback into issues, break a feature into an epic, set up labels, milestones, issue templates, a security policy, a contributing guide or a board, decide what to work on next, check a backlog for drift, start a branch for an issue, open a PR that closes one, sort review comments into fix now, follow-up issue or decline, agree on working rules, stack pull requests, or see if dev is ready to go to main and what a release would ship. Trigger even if they only say "track this", "make tickets", "plan this out on GitHub" or "what's left for the milestone". Not for Jira, Linear or other trackers, and not for reviewing code or debugging CI.
 ---
 
 # Repo foreman
@@ -121,7 +121,7 @@ If work passes through more than one branch on its way to users (`dev`, `stage`,
 | Decline | Doesn't hold up, or is a matter of taste you'd advise against | Reply with the evidence or the reason |
 
    A reviewer's severity label is a hint, not a verdict. A bug with real impact that the PR introduces blocks the merge, whatever its size. Put small follow-ups from one PR into one issue with a checklist, so the backlog doesn't fill with crumbs.
-6. **Merge** only with permission, and a merge into the branch users get is a release that needs its own yes. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime.
+6. **Merge** only with permission from the user or the repo's written rules. In a repo with staged releases, a merge into the branch users get is a release and needs its own yes, unless those rules say otherwise. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime.
 7. **Close the loop.** Update the docs the change made out of date, in the same PR. When an epic's last sub-issue closes, check its "Done when" list, then close the epic and the milestone and mark them done in the roadmap. If something on the list is still missing, file it as a new sub-issue and keep the epic open. GitHub does none of that by itself, so this is where backlogs start to drift.
 
 ## Setting up a repo, and checking a backlog

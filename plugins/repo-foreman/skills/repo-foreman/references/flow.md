@@ -48,16 +48,20 @@ Work collects on one branch (often `dev`), may pass a test stage (`stage`), and 
 | `dev` | Closes at that merge | Merged, but maybe not released |
 | `main` | Shows no link, and closes at the promotion, if the text is in a commit message | Released |
 
-In the second case, `closingIssuesReferences` stays empty, which is no mistake. With squash merges, the text only reaches the commit if the repo uses the pull request's body for it: `gh api "repos/{owner}/{repo}" --jq .squash_merge_commit_message` should say `PR_BODY`. If it doesn't, list the `Closes` lines in the promotion pull request. Don't close the issue by hand at the merge into `dev`: agree with the user what "done" means and keep to that.
+In the second case, `closingIssuesReferences` stays empty, which is no mistake. With squash merges, the text only reaches the commit if the repo uses the pull request's body for it: `gh api "repos/{owner}/{repo}" --jq .squash_merge_commit_message` should say `PR_BODY`. If it says something else, or pull requests into `dev` use merge commits, list the `Closes` lines in the promotion pull request. Don't close the issue by hand at the merge into `dev`: agree with the user what "done" means and keep to that.
+
+**Mark what is merged but not released**, or it looks like work that nobody has started. Use the board's "Ready to release" status, or a `ready to release` label without a board. Leave these issues out when you recommend what to do next or look for stalled work, and count what they block as free to start. To find them, look for their numbers in the merged work: `git log --format=%B origin/main..origin/dev`.
 
 **A promotion** moves one step at a time and carries everything on the branch:
 
-- See what it would ship: `git log --no-merges --format='- %s' origin/main..origin/dev`. Put it in the body, sorted by what users will notice.
+- See what it would ship: `git fetch origin`, then `git log --no-merges --format='- %s' origin/<target>..origin/<source>`, such as `origin/main..origin/stage`. Put it in the body, sorted by what users will notice.
+- Make sure that the merge can't delete the source branch. `gh api "repos/{owner}/{repo}" --jq .delete_branch_on_merge` may say `true`; then a rule has to protect `dev` and `stage` from deletion. Never pass `--delete-branch` here.
 - Merge it with a merge commit. A squash gives the two branches different histories, and the next promotion shows old work again or conflicts.
 - **Passing checks are not a yes.** A promotion into the branch users get is a release, so show what ships and wait for the person who approves releases, unless the repo's rules say otherwise.
-- If one change isn't ready, revert it on `dev` or wait. Picking single commits past it makes the branches drift apart.
+- If one change isn't ready, revert it on `dev` or wait. Picking single commits past it makes the branches drift apart. A reverted change still carries its `Closes #57`, so reopen that issue after the promotion.
+- Afterwards, check that the issues it shipped are closed and their cards say Done.
 
-**An urgent fix** takes the normal road if everything on `dev` can ship. If not, branch off `main`, open the pull request into `main`, and bring the fix down to `stage` and `dev` right after. Otherwise the next promotion brings the bug back. If the repo's rules only let `dev` into `main`, ask the owner instead of working around them.
+**An urgent fix** takes the normal road if everything on `dev` can ship. If not, branch off `main`, open the pull request into `main`, and bring the fix down right after: a pull request from `main` into `stage`, then `stage` into `dev`, each merged with a merge commit so the histories stay the same. Otherwise the next promotion brings the bug back. If the repo's rules only let `dev` into `main`, ask the owner instead of working around them.
 
 ## 3. Stacked pull requests
 
@@ -70,8 +74,9 @@ Stack only when the next piece needs code that is still in review. Two pieces th
    ```bash
    git fetch origin
    git rebase --onto origin/dev <last-commit-of-the-lower-branch> feat/58-progress-bar
-   git push --force-with-lease
+   git push --force-with-lease --force-if-includes
    gh pr edit <n> --base dev
    ```
 
-   Then check that `gh pr diff <n> --name-only` lists only your files. Force-push only your own branch, and say so if someone else works on it.
+   Then check that `gh pr diff <n> --name-only` lists only your files. Force-push only your own branch, and say so if someone else works on it. If the push is refused because the remote has commits you don't, stop and look at them.
+4. **Whenever a lower branch is rewritten, move the ones above it too**, from the bottom up. Note the lower branch's last commit before you start, because that is the cut: `git rebase --onto feat/58-progress-bar <its-old-last-commit> feat/59-cancel-button`. The base of that pull request stays the lower branch.
