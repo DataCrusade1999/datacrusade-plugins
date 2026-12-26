@@ -10,8 +10,8 @@ You agreed that every change starts with an issue, and that nothing reaches user
 
 It needs Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in.
 
-> [!IMPORTANT]
-> Install Node.js first. The plugin blocks what it can't check, so without Node.js Claude can't run commands in any repo.
+> [!NOTE]
+> **No Node.js?** Repos without rules aren't affected. In a repo with rules, the plugin then blocks whatever could be a merge, a release or a push, and tells you what to install or how to turn it off. On Windows, this part needs Git Bash, which comes with Git for Windows.
 
 Then open your repo in Claude Code and say:
 

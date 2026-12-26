@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { closes, issueProblems, openPush, pullRequestProblems, readRules, wantsRelease as wants, whatIsIt as what } from "./guard.mjs";
@@ -229,4 +229,55 @@ test("one yes lets one merge through, also when two start at the same moment", a
     assert.equal(await merge(winner), false, "used up");
   }
   rmSync(root, { recursive: true });
+});
+
+test("without Node.js, only a repo with rules is held, and only for what could be a release", () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-node-"));
+  const project = join(root, "project");
+  const shims = join(root, "shims");
+  mkdirSync(join(project, "deep", "er"), { recursive: true });
+  mkdirSync(shims);
+  const node = (script) => writeFileSync(join(shims, "node"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  const run = (command, dir = project) => {
+    const PATH = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH");
+    const env = { ...process.env, [PATH]: `${shims}${delimiter}${process.env[PATH]}`, CLAUDE_PROJECT_DIR: dir };
+    const r = spawnSync("sh", [fileURLToPath(new URL("without-node.sh", import.meta.url))], { env, input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }), encoding: "utf8" });
+    assert.ok([0, 2].includes(r.status), r.stderr);
+    assert.equal(r.status === 2, /install Node\.js/.test(r.stderr));
+    return r.status === 2;
+  };
+  const git = (...args) => spawnSync("git", ["-C", project, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args]);
+  const merge = "gh pr merge 7 --merge";
+  node("exit 127"); // as if it weren't there
+  assert.equal(run(merge), false, "a folder that is no repo");
+  git("init", "-q", "-b", "main");
+  assert.equal(run(merge), false, "a repo without rules");
+  mkdirSync(join(project, ".github"));
+  writeFileSync(join(project, ".github/foreman.json"), JSON.stringify(rules));
+  for (const command of [merge, "gh release create v1", "git push origin main", 'gh pr mer"ge" 7']) assert.equal(run(command), true, command);
+  for (const command of ["ls", "npm test", "winget install OpenJS.NodeJS.LTS"]) assert.equal(run(command), false, command);
+  assert.equal(run(merge, join(project, "deep", "er")), true, "a session that started further down");
+  git("add", ".");
+  git("commit", "-qm", "x");
+  git("update-ref", "refs/remotes/origin/dev", "HEAD");
+  rmSync(join(project, ".github"), { recursive: true });
+  assert.equal(run(merge), true, "the rules are on dev only");
+  node("exit 1"); // what the version question answers for an old one
+  assert.equal(run(merge), true, "Node.js is too old");
+  node("exit 0");
+  assert.equal(run(merge), false, "guard.mjs does the work");
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("an error in the check blocks a command only in a repo with rules", () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-error-"));
+  const run = (hook_event_name) =>
+    spawnSync(process.execPath, [fileURLToPath(new URL("guard.mjs", import.meta.url))], { env: { ...process.env, CLAUDE_PROJECT_DIR: root }, input: JSON.stringify({ session_id: "e", hook_event_name, tool_name: "Bash", tool_input: { command: "gh pr merge 7" } }), encoding: "utf8" });
+  assert.equal(run("PreToolUse").status, 0);
+  mkdirSync(join(root, ".github/foreman.json"), { recursive: true }); // a folder, so reading it fails
+  const r = run("PreToolUse");
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /could not check/);
+  assert.notEqual(run("UserPromptSubmit").status, 2, "a message is never swallowed");
+  rmSync(root, { recursive: true, force: true });
 });
