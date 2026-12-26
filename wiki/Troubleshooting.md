@@ -22,6 +22,7 @@
 
 | You see | Why | Do |
 |---|---|---|
+| Claude can't run any command, in any repo | The plugin blocks what it can't check, and it needs Node.js for that | Install Node.js 20 or later, or turn the plugin off in `/plugin` |
 | "This would release to users" | Nobody asked for a release in this session | Answer "make a release", as a message of its own |
 | It still blocks after your yes | You typed something else since, or two hours went by | Say it again |
 | "happens in one way only" | The command does more than one thing, or only mentions a merge | Let Claude run the merge by itself |

@@ -22,7 +22,7 @@ Then open your repo in Claude Code and say:
 
 > **Enforce our workflow: every pull request needs an issue, and nothing goes into main without my yes.**
 
-Claude shows you the rules first, and sets them up once you agree. **Until a repo has a rules file, the plugin does nothing there.**
+Claude shows you the rules first, and sets them up once you agree. **Until a repo has a rules file, nothing is checked or stopped there.**
 
 ## Three layers, strongest first
 

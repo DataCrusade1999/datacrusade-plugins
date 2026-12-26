@@ -77,6 +77,8 @@ It also asks what you want to see when you look back in a year:
 | Every step, and which ones belonged together | Merge commits |
 | The same, with every change tested on top of the last | Semi-linear |
 
+And it asks what happens to a branch once it is merged: deleted on GitHub and on your computer, on GitHub only, or kept. It deletes a local branch only if all of it was merged.
+
 Making a repo public or private stays your own click.
 
 ## Your rules come first
