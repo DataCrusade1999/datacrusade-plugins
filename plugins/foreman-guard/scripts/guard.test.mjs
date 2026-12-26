@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -193,5 +193,36 @@ test("blocked until the owner asks, and again after the release", () => {
   writeFileSync(join(root, ".github/foreman.json"), "{");
   assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false, "broken rules don't stop other work");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  rmSync(root, { recursive: true });
+});
+
+test("one yes lets one merge through, also when two start at the same moment", async () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-"));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github/foreman.json"), JSON.stringify(rules));
+  const run = (o) =>
+    new Promise((done) => {
+      const child = spawn(process.execPath, [fileURLToPath(new URL("guard.mjs", import.meta.url))], { env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+      let out = "";
+      child.stdout.on("data", (data) => (out += data));
+      child.on("close", () => done(!out.includes('"deny"')));
+      child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: "gh pr merge 999999999 --merge" }, ...o }));
+    });
+  for (let i = 0; i < 5; i++) {
+    const session_id = `race-${process.pid}-${i}`;
+    const merge = (tool_use_id) => run({ session_id, hook_event_name: "PreToolUse", tool_use_id });
+    await run({ session_id, hook_event_name: "UserPromptSubmit", prompt: "make a release" });
+    // Each call comes twice, as when the plugin and the project's settings both run the hook.
+    const [a, a2, b, b2] = await Promise.all(["toolu_a", "toolu_a", "toolu_b", "toolu_b"].map(merge));
+    assert.deepEqual([a, b], [a2, b2], "both copies of the hook agree");
+    assert.equal(a !== b, true, "exactly one of the two merges");
+    // What the other call does afterwards leaves this one's yes alone.
+    const [winner, loser] = a ? ["toolu_a", "toolu_b"] : ["toolu_b", "toolu_a"];
+    await run({ session_id, hook_event_name: "PostToolUse", tool_use_id: loser });
+    assert.equal(await merge(winner), true);
+    await run({ session_id, hook_event_name: "PostToolUse", tool_use_id: winner });
+    assert.equal(existsSync(join(tmpdir(), `foreman-guard-${session_id}`)), false, "nothing is left behind");
+    assert.equal(await merge(winner), false, "used up");
+  }
   rmSync(root, { recursive: true });
 });

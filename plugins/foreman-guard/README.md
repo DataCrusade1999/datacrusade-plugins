@@ -60,7 +60,7 @@ In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `m
 ## What it runs and sends
 
 - **In every Claude Code session,** hooks start a small Node script: when you send a message, and before and after a command or a merge runs. In a repo without a rules file, the script ends right there.
-- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is an empty file in your computer's temp folder that stands for your yes.
+- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is a small folder in your computer's temp folder that stands for your yes, with the id of the command that used it.
 - It uses the GitHub CLI with your own sign-in to look up where a pull request goes, and what a new issue or pull request misses.
 - **On GitHub,** the check reads the pull request, its issue and the rules, with the read-only token of the run.
 - Set-up adds two files to your repo and, with your yes, changes its branch rules.
