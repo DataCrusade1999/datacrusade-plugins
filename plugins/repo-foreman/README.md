@@ -89,8 +89,12 @@ Shall I create these?
 
 ## How it works
 
+A plan becomes issues, grouped in an epic. What is blocked waits until the decision or the work before it is done. The rest gets a branch and a pull request, its review comments are sorted, and it is merged. Then the issue, the epic, the docs and the board are brought up to date.
+
 ```mermaid
 flowchart LR
+  accTitle: From a plan to a merged change
+  accDescr: The steps of the paragraph above, as a flow chart.
   A[Plan or idea] --> B[Issues in an epic]
   B --> C{Blocked?}
   C -- yes --> D[Decide or finish that first]
