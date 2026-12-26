@@ -3,7 +3,14 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"], "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"
+            ],
+            "timeout": 10
+          }
         ]
       }
     ],
@@ -11,7 +18,15 @@
       {
         "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
         "hooks": [
-          { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"], "timeout": 30, "onFailure": "block" }
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"
+            ],
+            "timeout": 30,
+            "onFailure": "block"
+          }
         ]
       }
     ],
@@ -19,7 +34,29 @@
       {
         "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
         "hooks": [
-          { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"], "timeout": 30 }
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"
+            ],
+            "timeout": 30
+          }
         ]
       }
     ]

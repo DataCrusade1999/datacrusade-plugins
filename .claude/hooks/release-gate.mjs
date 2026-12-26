@@ -2,62 +2,154 @@
 // installed a plugin get it on their next update.
 //
 // UserPromptSubmit: remembers a message such as "make a release", for this session and for 2 hours.
+//   A message that says stop, wait or don't takes it back.
 // PreToolUse: blocks a command that would release, unless that message came.
-// PostToolUse: after a release went through, forgets it, so the next one needs a new yes.
+// PostToolUse, PostToolUseFailure: after a release went through, forgets it, so the next one needs a new yes.
 //
-// It covers Claude's commands in a session started in this repo. It can't see a click in a browser.
+// It guards against a mistake, not against someone who wants to get past it, and only in a session started in
+// this repo. It can't see a click in a browser. The branch rules on GitHub refuse direct pushes to main.
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-const REPO = "DataCrusade1999/datacrusade-plugins";
+const REPO = "datacrusade1999/datacrusade-plugins"; // lower case
 const HOURS = 2;
 
-const ASK = /\b(make|cut|do|ship|publish|create|approve|approved)\b.*\brelease\b(?! *(notes?|pr|pull|plan|process|page|hook|gate|rules?|workflow|checklist|script|candidate))|^((ok(ay)?|yes|please|now|and|then|go ahead( and)?) +)*release (it|this|that|now|v?\d)|\bpromote\b.*\b(dev|main|it)\b/;
-const HOLD = /\b(don'?t|do not|never|not|no|without|unless|until|before|if|when|whenever|after|once|why|how|what|should|would|wait|hold|stop|cancel|later)\b/;
+// A sentence has to be the request and nothing else: "yes, make the 1.1.0 release now".
+const VERSION = String.raw`v?\d+(?:\.\d+)+`;
+const PLUGIN = String.raw`[a-z0-9]+(?:-[a-z0-9]+)+`;
+const REQUEST = new RegExp(
+  String.raw`^(?:(?:ok|okay|yes|yep|sure|great|perfect|approved|please|now|and|then|go ahead|you can|let's)[ ,:]+)*` +
+    String.raw`(?:(?:make|cut|do|ship|publish|create|approve) (?:(?:a|the|this|that|another|new|next|${PLUGIN}|${VERSION}) )*release` +
+    String.raw`|release (?:it|this|that|now|${VERSION}|${PLUGIN}(?: ${VERSION})?)` +
+    String.raw`|promote (?:dev|it|this) (?:in)?to main)` +
+    String.raw`(?:[ ,]+(?:now|please|today|(?:of |for )?(?:${PLUGIN}|${VERSION})))*$`,
+);
+const HOLD = /\b(don'?t|do not|never|not|no|stop|wait|hold|cancel|unless|until|before|if|when|after|once|later|without)\b/;
 
-/** true: the message asks for a release. false: it says to hold one. null: neither. */
+/** true: the owner asks for a release. false: they hold it. null: neither. */
 export function wantsRelease(prompt) {
-  // Not typed by the owner: messages from tasks and other sessions, pasted text, quotes and code.
-  if (/<(task-notification|agent-message|cross-session-message|system-reminder)\b|^\s*\[SYSTEM NOTIFICATION/i.test(prompt)) return null;
-  const typed = prompt.replace(/<pasted_content[\s\S]*?(<\/pasted_content[^>]*>|$)/gi, " ").replace(/```[\s\S]*?(```|$)/g, " ").replace(/^\s*>.*$/gm, " ").replace(/’/g, "'").toLowerCase();
-  let answer = null;
-  for (const [, clause, end] of typed.matchAll(/((?:[^.!?\n;,]|\.(?=\d))+)([.!?\n;,]?)/g)) {
-    const said = clause.trim();
-    if (HOLD.test(said) && /\b(releas|promot)/.test(said)) return false;
-    if (end !== "?" && ASK.test(said) && !HOLD.test(said)) answer = true;
-  }
-  return answer;
+  // Messages from tasks and other sessions come the same way as typed ones, but nobody typed them.
+  if (/<(task-notification|agent-message|cross-session-message|system-reminder)\b|\[SYSTEM NOTIFICATION/i.test(prompt)) return null;
+  const typed = prompt
+    .replace(/<pasted_content[\s\S]*?(<\/pasted_content[^>]*>|$)/gi, " ")
+    .replace(/```[\s\S]*?(```|$)|`[^`\n]*`/g, " … ")
+    .replace(/^\s*>.*$/gm, " ")
+    .replace(/’/g, "'")
+    .toLowerCase();
+  if (HOLD.test(typed)) return false;
+  const sentences = typed.match(/(?:[^.!?\n]|\.(?=\d))+[.!?]*/g) ?? [];
+  return sentences.some((s) => !s.includes("?") && REQUEST.test(s.replace(/[.!]+$/, "").trim().replace(/ +/g, " "))) || null;
 }
 
-/** What a tool call would merge or release: PR numbers to look up, or "unknown" when it can't be told. */
+/** Splits a shell command into segments of words. Quoted text stays inside its word. */
+function segments(command) {
+  const out = [[]];
+  let word = null;
+  let quote = "";
+  const end = () => { if (word !== null) out.at(-1).push(word); word = null; };
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (quote) {
+      if (c === quote) quote = "";
+      else if (c === "\\" && quote === '"' && '"\\$`'.includes(command[i + 1])) word += command[++i];
+      else word += c;
+    } else if (c === "'" || c === '"') { quote = c; word ??= ""; }
+    else if (c === "\\" && /["' $\\]/.test(command[i + 1] ?? "")) word = (word ?? "") + command[++i];
+    else if (c === "#" && word === null) { while (i + 1 < command.length && command[i + 1] !== "\n") i++; }
+    else if (/[;|&\n()`]/.test(c)) { end(); out.push([]); }
+    else if (/\s/.test(c)) end();
+    else word = (word ?? "") + c;
+  }
+  end();
+  return out.filter((s) => s.length);
+}
+
+/** Text for a file is not a command, unless a shell reads it. */
+const withoutHeredocs = (command) =>
+  command.replace(/^([^\n]*)<<-?\s*(['"]?)(\w+)\2([^\n]*)\n[\s\S]*?\n[ \t]*\3[ \t]*$/gm, (all, before, _q, _word, after) => (/\b(ba|z|da)?sh\b|\beval\b/.test(before) ? all.replace("<<", " ") : `${before} ${after}`));
+
+const MENTIONS = /\bpr\s+(?:\S+\s+)*?merge\b|pulls\/\S+\/merge|mergePullRequest|enablePullRequestAutoMerge|mergeBranch|\bpush\b.*\bmain\b|\brelease\s+create\b/;
+const READS = new Set(["grep", "rg", "echo", "printf", "cat", "sed", "awk", "head", "tail", "ls", "jq", "test", "[", "node", "npm"]);
+const VALUE_FLAGS = new Set(["-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit", "-B", "--base", "-X", "--method", "-f", "--raw-field", "--field", "-H", "--header", "-q", "--jq", "--input", "-C", "-c", "-o", "--push-option", "--title", "--notes", "--notes-file", "--target"]);
+
+function parse(words) {
+  const flags = {};
+  const names = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (!w.startsWith("-")) names.push(w);
+    else if (w.includes("=")) flags[w.slice(0, w.indexOf("="))] = w.slice(w.indexOf("=") + 1);
+    else if (VALUE_FLAGS.has(w)) flags[w] = words[++i] ?? "";
+    else flags[w] = true;
+  }
+  return { flags, names };
+}
+
+const elsewhere = (repo) => /^[\w.-]+\/[\w.-]+$/.test(repo) && repo.toLowerCase() !== REPO;
+const UNKNOWN = { pr: "" };
+
+function ghTargets(words) {
+  const { flags, names } = parse(words);
+  const repo = String(flags["-R"] ?? flags["--repo"] ?? "").replace(/^(https?:\/\/)?github\.com\//i, "").replace(/\.git$/, "");
+  if (names[0] === "api") {
+    if (/mergePullRequest|enablePullRequestAutoMerge|mergeBranch|updateRef|createCommitOnBranch/.test(words.join(" "))) return [UNKNOWN];
+    const path = names[1] ?? "";
+    const owner = path.match(/repos\/([\w.-]+\/[\w.-]+)\//)?.[1] ?? "";
+    if (elsewhere(owner)) return [];
+    const merge = path.match(/pulls\/([^/]+)\/merge$/);
+    if (merge) return [{ pr: merge[1] }];
+    const writes = ["-X", "--method", "-f", "--raw-field", "-F", "--field", "--input"].some((f) => f in flags);
+    return writes && /\/(merges|releases|git\/refs(\/(heads\/main|tags\/.*))?)$/.test(path) ? [UNKNOWN] : [];
+  }
+  if (elsewhere(repo)) return [];
+  if (names[0] === "release" && names[1] === "create") return [UNKNOWN];
+  if (names[0] !== "pr" || names[1] !== "merge") return [];
+  const url = (names[2] ?? "").match(/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/i);
+  if (url) return elsewhere(url[1]) ? [] : [{ pr: url[2] }];
+  return [{ pr: (names[2] ?? "").replace(/^#/, "") }];
+}
+
+function gitTargets(words) {
+  const { flags, names } = parse(words);
+  if (names[0] !== "push") return [];
+  const main = names.slice(2).some((ref) => /^(refs\/heads\/)?main$/.test(ref.replace(/^\+/, "").split(":").at(-1)));
+  return main || flags["--all"] || flags["--mirror"] || flags["--branches"] ? [UNKNOWN] : [];
+}
+
+/** What a tool call would merge or release: pull request numbers to look up. An empty one means it can't be told. */
 export function releaseTargets(tool, input) {
-  if (/merge_pull_request$/.test(tool)) {
-    return `${input.owner}/${input.repo}`.toLowerCase() === REPO.toLowerCase() ? [{ pr: String(input.pullNumber ?? input.pull_number ?? "") }] : [];
-  }
-  const command = String(input.command ?? "").replace(/\\\r?\n|`\r?\n/g, " ");
+  if (/merge_pull_request$/.test(tool)) return elsewhere(`${input.owner}/${input.repo}`) ? [] : [{ pr: String(input.pullNumber ?? input.pull_number ?? "") }];
+  const command = withoutHeredocs(String(input.command ?? "").replace(/\r/g, "").replace(/[\\`]\n/g, " "));
+  if (!MENTIONS.test(command.replace(/\n/g, " ")) && !/\bpush\b|\bapi\b/.test(command)) return [];
   const targets = [];
-  for (const [, rest] of command.matchAll(/\bpr\s+merge\b([^|;&\n]*)/g)) {
-    const repo = rest.match(/(?:-R|--repo)[ =]*["']?([\w.-]+\/[\w.-]+)/)?.[1] ?? rest.match(/github\.com\/([\w.-]+\/[\w.-]+)\/pull/)?.[1];
-    if (repo && repo.toLowerCase() !== REPO.toLowerCase()) continue;
-    targets.push({ pr: rest.match(/\/pull\/(\d+)/)?.[1] ?? rest.match(/^\s+["']?(\d+)\b/)?.[1] ?? "" });
+  let retargets = false;
+  for (let words of segments(command)) {
+    while (/^\w+=/.test(words[0] ?? "") || ["sudo", "command", "time", "env", "if", "then", "do", "else", "while", "until", "!", "{"].includes(words[0])) words = words.slice(1);
+    const name = (words[0] ?? "").replace(/^.*[\\/]/, "").replace(/\.exe$/i, "").toLowerCase();
+    const rest = words.slice(1);
+    if (name === "gh") {
+      targets.push(...ghTargets(rest));
+      const { flags, names } = parse(rest);
+      if (names[0] === "pr" && names[1] === "edit" && ("-B" in flags || "--base" in flags)) retargets = true;
+    } else if (name === "git") targets.push(...gitTargets(rest));
+    else if (!READS.has(name) && MENTIONS.test(rest.join(" "))) targets.push(UNKNOWN); // bash -c "...", xargs and the like
+    if (rest.some((w) => /\$\(|`/.test(w) && MENTIONS.test(w))) targets.push(UNKNOWN);
   }
-  for (const [, pr] of command.matchAll(/\bpulls\/([^/\s"']+)\/merge\b/g)) targets.push({ pr });
-  if (/\b(mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b|\/merges\b|\brelease\s+create\b/.test(command)) targets.push({ pr: "" });
-  if (/\bgit\b[^|;&\n]*\bpush\b[^|;&\n]*[\s:/"']main\b/.test(command)) targets.push({ pr: "" });
-  return targets;
+  // A pull request's base is read before the command runs, so a command that also changes it can't be judged.
+  return retargets && targets.length ? [UNKNOWN] : targets;
 }
 
-const isRelease = ({ pr }) => {
-  if (!/^\d+$/.test(pr)) return true;
+function look(pr) {
+  if (!/^\d+$/.test(pr)) return null;
   try {
-    return execFileSync("gh", ["pr", "view", pr, "-R", REPO, "--json", "baseRefName", "--jq", ".baseRefName"], { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() !== "dev";
+    return JSON.parse(execFileSync("gh", ["pr", "view", pr, "-R", REPO, "--json", "baseRefName,state"], { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }));
   } catch {
-    return true; // can't tell, so treat it as one
+    return null;
   }
-};
+}
 
 function main() {
   const input = JSON.parse(readFileSync(0, "utf8"));
@@ -68,8 +160,14 @@ function main() {
     if (wants === false) rmSync(file, { force: true });
     return;
   }
-  if (!releaseTargets(input.tool_name, input.tool_input ?? {}).some(isRelease)) return;
-  if (input.hook_event_name === "PostToolUse") return rmSync(file, { force: true });
+  const targets = releaseTargets(input.tool_name, input.tool_input ?? {});
+  if (!targets.length) return;
+  const found = targets.map(({ pr }) => look(pr)).filter((pr) => pr?.baseRefName !== "dev"); // null: can't tell, so it counts
+  if (!found.length) return;
+  if (input.hook_event_name !== "PreToolUse") {
+    if (found.some((pr) => !pr || pr.state === "MERGED")) rmSync(file, { force: true });
+    return;
+  }
   const age = Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0);
   if (age < HOURS * 3600e3) return;
   console.log(JSON.stringify({
@@ -81,4 +179,5 @@ function main() {
   }));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+// Both paths resolved, so that a clone opened through a link still runs this.
+if (realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) main();
