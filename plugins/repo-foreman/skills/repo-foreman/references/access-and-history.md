@@ -24,19 +24,9 @@ Read the workflows as well: what they run for a pull request, which secrets they
 
 ## 2. Interview
 
-Ask in one message, and leave out what you know already. Put your suggestion first in each, with the reason from what you saw. **Then wait for the answers.** Being asked to "set it up properly" is no answer to any of them.
+Ask the questions in section 2 of `interview.md`, the way that its section 1 says. **Then wait for the answers.** Being asked to "set it up properly" is no answer to any of them.
 
-1. **Who may see it, who may report something, and who may change the code?** Offer the two or three kinds from section 3 that fit.
-2. **Who else merges, now or soon?** Someone who works alone can't approve their own pull request, so a required approval would lock them out.
-3. **When you look back in a year, what do you want to see in the history?** Offer the styles from section 4 in these words:
-   - One line for each finished change
-   - Every step, in one straight line
-   - Every step, and which ones belonged together
-   - The same, but tidy: every change was tested on top of the one before it
-4. **What happens to a branch once it is merged?** Suggest the first, unless old branches are kept on purpose:
-   - It is deleted, on GitHub and on this computer
-   - It is deleted on GitHub, and the copy here stays
-   - It stays in both places
+For a new repo as a whole, go on with sections 3 and 4 there. Ask section 5 only if a guide or a policy is wanted.
 
 ## 3. Who it is open to
 
@@ -127,7 +117,7 @@ gh api -X PATCH "repos/{owner}/{repo}" -F allow_squash_merge=true -F allow_merge
 
 ### Branches after the merge
 
-The answer to question 4 sets one switch on GitHub, which works on later merges only. **It also deletes `dev` after a promotion, unless a branch rule forbids that.** So before you turn it on, check that every long-lived branch besides the default one has a rule against deletion, and add it if not. Like every setting, both go into the table in section 5 and wait for a yes.
+The answer to "What happens to a branch once it is merged?" sets one switch on GitHub, which works on later merges only. **It also deletes `dev` after a promotion, unless a branch rule forbids that.** So before you turn it on, check that every long-lived branch besides the default one has a rule against deletion, and add it if not. Like every setting, both go into the table in section 5 and wait for a yes.
 
 ```bash
 gh api "repos/{owner}/{repo}/rules/branches/dev" --jq 'any(.[]; .type=="deletion")'   # has to say true

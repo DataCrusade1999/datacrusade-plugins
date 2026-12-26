@@ -32,7 +32,7 @@ It reads first and changes nothing until you agree to the list.
 
 > Set this repo up. Who should be able to do what, how should the history look, and what happens to merged branches?
 
-It asks you first, shows a table of settings, and changes them once you agree.
+It asks a few questions, each with options and a recommendation. Then it shows a table of settings, and changes them once you agree. In a hurry? Add "take your recommendations": you still see the table first.
 
 ### Find out what a release would ship
 
