@@ -49,7 +49,7 @@ claude --plugin-dir plugins/<name>
 
 3. Open a pull request from `dev` into `main`, and merge it with a merge commit.
 
-Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there.
+Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release, with the plugin as an archive and a signed record of where it was built. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there.
 
 **Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget. Each plugin has its own version, and the biggest change since its last release decides which number goes up:
 

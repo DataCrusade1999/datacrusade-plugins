@@ -1,6 +1,7 @@
 # OpenSSF Scorecard: grades the repo's security set-up and uploads the findings to
 # Security > Code scanning. It blocks nothing. Scorecard reads the default branch, main.
-# With publish_results, only checkout, scorecard and upload steps are allowed here.
+# With publish_results, only checkout, scorecard and upload steps are allowed in the first job,
+# so the summary is a job of its own.
 name: Scorecard
 
 on:
@@ -33,3 +34,22 @@ jobs:
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: results.sarif
+
+  summary:
+    needs: analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Summary
+        run: |
+          curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/score.json" "https://api.scorecard.dev/projects/github.com/$GITHUB_REPOSITORY"
+          node scripts/summary.mjs scorecard "$RUNNER_TEMP/score.json"

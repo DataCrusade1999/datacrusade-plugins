@@ -31,6 +31,7 @@ One person maintains this repo.
 ## How a plugin is kept safe
 
 - Every change is a pull request with a review. `main` only takes `dev`, when the checks pass and the maintainer approves the release.
-- Commits on both branches are signed, and a release tag can't be moved or deleted.
+- Every commit is signed, and a release can't be changed, moved or deleted afterwards.
+- Each release archive carries build provenance, a signed record of the commit and workflow that made it: `gh attestation verify <archive> -R DataCrusade1999/datacrusade-plugins`. The first releases, up to 1.0.2, don't have one.
 - Workflows use pinned actions and start with read-only access. CodeQL, secret scanning and [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/DataCrusade1999/datacrusade-plugins) watch the repo.
 - Each plugin's README says what it runs and sends.
