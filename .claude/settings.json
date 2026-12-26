@@ -45,6 +45,21 @@
           }
         ]
       }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/plugins/foreman-guard/scripts/guard.mjs"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }
