@@ -51,7 +51,13 @@ claude --plugin-dir plugins/<name>
 
 Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there.
 
-**Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget.
+**Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget. Each plugin has its own version, and the biggest change since its last release decides which number goes up:
+
+| Raise | When | Example |
+|---|---|---|
+| Major, `2.0.0` | People have to change something, or it now does something they didn't agree to before | A command is renamed or removed; it needs a new permission or sends data somewhere new |
+| Minor, `1.1.0` | It can do something new, and everything else still works | A new kind of template |
+| Patch, `1.0.1` | It does the same thing better | A fix, clearer wording, a new icon |
 
 ## 4. Submit it to Anthropic's directory, once per plugin
 
