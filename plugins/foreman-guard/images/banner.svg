@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" role="img" aria-labelledby="t d" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title id="t">Foreman Guard</title>
+  <desc id="d">A shield next to the name Foreman Guard, and four pull requests: two pass, one has no issue, and one release waits for the owner's yes.</desc>
+  <rect width="1280" height="400" rx="24" fill="#1D1B16"/>
+  <!-- hazard strip -->
+  <clipPath id="c"><path d="M0 372H1280V376a24 24 0 0 1-24 24H24A24 24 0 0 1 0 376Z"/></clipPath>
+  <g clip-path="url(#c)"><rect y="372" width="1280" height="28" fill="#FFC53D"/>
+    <path fill="#1D1B16" d="M20 400l28-28h28l-28 28zM100 400l28-28h28l-28 28zM180 400l28-28h28l-28 28zM260 400l28-28h28l-28 28zM340 400l28-28h28l-28 28zM420 400l28-28h28l-28 28zM500 400l28-28h28l-28 28zM580 400l28-28h28l-28 28zM660 400l28-28h28l-28 28zM740 400l28-28h28l-28 28zM820 400l28-28h28l-28 28zM900 400l28-28h28l-28 28zM980 400l28-28h28l-28 28zM1060 400l28-28h28l-28 28zM1140 400l28-28h28l-28 28zM1220 400l28-28h28l-28 28z"/></g>
+  <path d="M124 62l58 18v36q0 38-58 62q-58-24-58-62V80z" fill="#FFF" stroke="#FFC53D" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M100 118l18 18 32-36" fill="none" stroke="#FF7A1A" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="66" y="250" font-size="76" font-weight="800" letter-spacing="-2" fill="#FFF">Foreman Guard</text>
+  <text x="68" y="300" font-size="28" fill="#FFE7A3">Working rules that hold by themselves.</text>
+  <g transform="translate(690 40)"><rect width="526" height="296" rx="16" fill="#FFC53D"/>
+    <rect x="20" y="16" width="486" height="60" rx="8" fill="#FFF"/><circle cx="52" cy="46" r="15" fill="#1F8A4C"/><path d="M45 46l5 6 10-12" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="42" font-size="17" font-weight="700" fill="#1D1B16">Add due dates</text><text x="80" y="63" font-size="15" fill="#4A463B">Closes #41, into dev</text>
+    <rect x="20" y="84" width="486" height="60" rx="8" fill="#FFF"/><circle cx="52" cy="114" r="15" fill="#C4320A"/><path d="M46 108l12 12m0-12l-12 12" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="110" font-size="17" font-weight="700" fill="#1D1B16">Quick fix</text><text x="80" y="131" font-size="15" fill="#4A463B">No issue. The check fails.</text>
+    <rect x="20" y="152" width="486" height="60" rx="8" fill="#FFF"/><circle cx="52" cy="182" r="15" fill="#1F8A4C"/><path d="M45 182l5 6 10-12" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="178" font-size="17" font-weight="700" fill="#1D1B16">List overdue loans</text><text x="80" y="199" font-size="15" fill="#4A463B">Closes #42, into dev</text>
+    <rect x="20" y="220" width="486" height="60" rx="8" fill="#FFF"/><circle cx="52" cy="250" r="15" fill="#C4320A"/><path d="M46 244l12 12m0-12l-12 12" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="246" font-size="17" font-weight="700" fill="#1D1B16">Release 1.2.0</text><text x="80" y="267" font-size="15" fill="#4A463B">Waits for the owner to say so.</text>
+  </g>
+</svg>

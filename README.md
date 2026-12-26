@@ -26,6 +26,7 @@ Then open `/plugin` and look under **Discover**, or install one by name:
 | | Plugin | What it does | Try saying |
 |---|---|---|---|
 | 👷 | [**Repo Foreman**](plugins/repo-foreman) | Runs your GitHub project from loose plan to merged pull request | "Turn this plan into GitHub issues" |
+| 🛡️ | [**Foreman Guard**](plugins/foreman-guard) | Makes a repo's working rules hold, on GitHub and in Claude Code | "Nothing goes into main without my yes" |
 
 ## Updates
 
