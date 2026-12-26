@@ -50,6 +50,7 @@ jobs:
         with:
           node-version: 24
       - name: Summary
+        continue-on-error: true # the findings are uploaded already; the score is only for reading
         run: |
           curl -fsS --retry 5 --retry-all-errors -o "$RUNNER_TEMP/score.json" "https://api.scorecard.dev/projects/github.com/$GITHUB_REPOSITORY"
           node scripts/summary.mjs scorecard "$RUNNER_TEMP/score.json"

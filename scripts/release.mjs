@@ -53,7 +53,8 @@ The archive below holds the plugin's files. This shows that it was built from th
 
 \`\`\`bash
 gh release download ${p.tag} -R ${repo} -p "${p.archive}"
-gh attestation verify ${p.archive} -R ${repo}
+gh attestation verify ${p.archive} -R ${repo} \\
+  --signer-workflow ${repo}/.github/workflows/plugins.yml --source-ref refs/heads/main
 \`\`\`
 
 </details>

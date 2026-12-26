@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { plugins } from "./plugins.mjs";
 
-const { GITHUB_REPOSITORY: repo = "DataCrusade1999/datacrusade-plugins", GITHUB_BASE_REF: base, GITHUB_STEP_SUMMARY: target } = process.env;
+const { GITHUB_REPOSITORY: repo = "DataCrusade1999/datacrusade-plugins", GITHUB_BASE_REF: base, GITHUB_EVENT_NAME: event, GITHUB_STEP_SUMMARY: target } = process.env;
 const url = `https://github.com/${repo}`;
 const cell = (text) => String(text).replace(/\s+/g, " ").replace(/\|/g, "\\|");
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.map(cell).join(" | ")} |`)].join("\n");
@@ -25,15 +25,16 @@ function check() {
   const failed = Object.keys(CHECKS).filter((id) => outcomes[id] === "failure");
   const all = plugins();
   const fresh = all.filter((p) => p.isNew);
-  const parts = [failed.length ? `## ❌ ${failed.length} of ${Object.keys(CHECKS).length} checks failed` : "## ✅ All checks passed"];
+  const passed = Object.keys(CHECKS).every((id) => outcomes[id] === "success");
+  const parts = [failed.length ? `## ❌ ${failed.length} of ${Object.keys(CHECKS).length} checks failed` : passed ? "## ✅ All checks passed" : "## ⚠️ Not every check ran\n\nThe run was stopped, or a step before the checks failed. See the log."];
   parts.push(table(["", "Check", "What it makes sure of"], Object.entries(CHECKS).map(([id, [name, what]]) => [ICON[outcomes[id]] ?? "⏭️", `**${name}**`, what])));
   for (const id of failed) {
     const file = `${process.env.LOGS}/${id}.txt`;
-    const log = existsSync(file) ? readFileSync(file, "utf8").replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-30).join("\n") : "";
+    const log = existsSync(file) ? readFileSync(file, "utf8").replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-60).join("\n") : "";
     parts.push(`### ❌ ${CHECKS[id][0]}`, log ? `~~~~text\n${log.replace(/^~~~~/gm, "")}\n~~~~` : "The log of the step has the details.", `Try it yourself: ${CHECKS[id][2]}`);
   }
-  parts.push("### 📦 Plugins", table(["Plugin", "Version", "Last release", base === "main" ? "When this merges" : "At the next release"], all.map((p) => [`[${p.name}](${url}/tree/HEAD/${p.dir})`, p.version, (p.isNew ? p.last : p.tag)?.split("--v")[1] ?? "none", p.isNew ? `🚀 **${p.version} goes out**` : "💤 No change"])));
-  if (base === "main" && fresh.length && !failed.length) parts.push("> [!IMPORTANT]\n> Merging this pull request **is the release**. People who installed a plugin get it on their next update.");
+  parts.push("### 📦 Plugins", table(["Plugin", "Version", "Last release", event === "push" ? "In this run" : base === "main" ? "When this merges" : "At the next release"], all.map((p) => [`[${p.name}](${url}/tree/HEAD/${p.dir})`, p.version, (p.isNew ? p.last : p.tag)?.split("--v")[1] ?? "none", p.isNew ? `🚀 **${p.version} goes out**` : "💤 No change"])));
+  if (base === "main" && fresh.length && passed) parts.push("> [!IMPORTANT]\n> Merging this pull request **is the release**. People who installed a plugin get it on their next update.");
   return parts;
 }
 
@@ -45,7 +46,7 @@ function release() {
   return [
     `## 🚀 Released ${fresh.map((p) => `${p.name} ${p.version}`).join(", ")}`,
     table(["Plugin", "Before", "Now", ""], fresh.map((p) => [`**${p.name}**`, p.last?.split("--v")[1] ?? "new", `**${p.version}**`, `[Notes and archive](${url}/releases/tag/${p.tag})`])),
-    "- **People get it** with `claude plugin update <name>@datacrusade-plugins`.\n- **Anthropic's directory** looks at `main` about every 6 hours.\n- **Each archive is signed.** `gh attestation verify <archive> -R " + repo + "` proves where it came from.",
+    "- **People get it** with `claude plugin update <name>@datacrusade-plugins`.\n- **Anthropic's directory** looks at `main` about every 6 hours.\n- **Each archive is signed.** Each release's notes show how to check it.",
   ];
 }
 
