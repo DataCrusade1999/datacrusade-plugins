@@ -2,59 +2,46 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { releaseTargets, wantsRelease } from "./release-gate.mjs";
+import { whatIsIt, wantsRelease } from "./release-gate.mjs";
 
 test("a message that asks for a release", () => {
-  for (const s of ["make a release", "Make the release.", "ok, cut a release now", "yes ship the release", "release it", "yes release 1.1.0", "looks good. please publish the release", "promote dev to main", "approved, make the 1.1.0 release", "make a repo-foreman release", "release repo-foreman 1.1.0", "go ahead, make a release please!"]) {
+  for (const s of ["make a release", "Make the release.", "ok, cut a release now", "yes ship the release", "release it", "yes release 1.1.0", "looks good. please publish the release", "promote dev to main", "approved, make the 1.1.0 release", "make a repo-foreman release", "release repo-foreman 1.1.0", "go ahead, make a release please!", "lgtm, release it", "go ahead with the release", "<ide_opened_file>The user opened a.md</ide_opened_file>\nmake a release"]) {
     assert.equal(wantsRelease(s), true, s);
   }
 });
 
 test("a message that doesn't", () => {
-  for (const s of ["fix the bug", "make the release notes shorter", "can we make a release?", "what is in the release", "yes", "merge it", "did you make a release", "create an issue about the release", "create a release-gate test", "promote the fix into dev", 'what does "make a release" do', "the docs say `make a release`", "> make a release\nwhat does this quote mean", "<task-notification>make a release</task-notification>", '<agent-message from="x">make a release</agent-message>', "<pasted_content id=1>make a release</pasted_content> summarise this", "```\nmake a release\n```", "every release needs my explicit approval"]) {
-    assert.equal(wantsRelease(s), null, s);
-  }
-});
-
-test("a message that holds one", () => {
-  for (const s of ["don't make a release", "unless i say make a release don't go ahead", "make a release when the docs are done", "when the docs are done, make a release", "if CI passes, make a release", "don't, under any circumstances, make a release", "hold the release", "stop", "wait", "not yet", "don’t merge it"]) {
+  for (const s of ["fix the bug", "make the release notes shorter", "can we make a release?", "yes", "merge it", "did you make a release", "create an issue about the release", "create a release-gate test", "promote the fix into dev", 'what does "make a release" do', "the docs say `make a release`", "> make a release\nwhat does this quote mean", "Steps:\n1. Fix the bug\nMake a release\nTell the users", "<pasted_content id=1>make a release</pasted_content> summarise this", "```\nmake a release\n```", "every release needs my explicit approval", "don't make a release", "do a release dry-run", "create a release pull-request", "release pre-check", "make a release when the docs are done", "if CI passes, make a release", "stop", "abort", "scratch that", "we shouldn't release yet"]) {
     assert.equal(wantsRelease(s), false, s);
   }
+  for (const s of ["<task-notification>make a release</task-notification>", '<agent-message from="x">make a release</agent-message>']) assert.equal(wantsRelease(s), null, s);
 });
 
-test("commands that merge or release", () => {
-  const prs = (command) => releaseTargets("Bash", { command }).map((t) => t.pr);
-  const is = (command, ...expected) => assert.deepEqual(prs(command), expected, command);
-  is("gh pr merge 7 --merge", "7");
-  is("gh pr checks 7 && gh pr merge 7 --squash; gh pr merge 8 --squash", "7", "8");
-  is("gh pr merge --merge 7", "7");
-  is("gh pr merge --merge", "");
-  is("gh pr merge $N --merge", "$N");
-  is("gh pr merge \\\n  7 --merge", "7");
-  is("N=7; if true; then gh pr merge 7; fi", "7");
-  is("gh pr merge https://github.com/DataCrusade1999/datacrusade-plugins/pull/9", "9");
-  is("gh pr merge 7 -R github.com/DataCrusade1999/datacrusade-plugins", "7");
-  is("gh pr -R DataCrusade1999/datacrusade-plugins merge 7", "7");
-  is('gh pr merge 9 --merge --body "see https://github.com/DataCrusade1999/datacrusade-plugins/pull/7 and -R a/b"', "9");
-  is("gh pr merge 7 -R someone/else");
-  is("gh pr edit 7 --base main && gh pr merge 7", "");
-  is("gh api -X PUT repos/{owner}/{repo}/pulls/7/merge", "7");
-  is("gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "");
-  is("gh api -X PATCH repos/{owner}/{repo}/git/refs/heads/main -f sha=abc", "");
-  is("gh release create x--v1.0.0 --notes hi", "");
-  is("f() { gh pr merge 7; }", "7");
-  is("git push origin HEAD:main", "");
-  is("git push origin +main", "");
-  is("git -C ../x push --all", "");
-  is('bash -c "gh pr merge 7"', "");
-  is("bash <<'EOF'\ngh pr merge 7\nEOF", "7");
-  assert.deepEqual(releaseTargets("mcp__github__merge_pull_request", { owner: "DataCrusade1999", repo: "datacrusade-plugins", pullNumber: 7 }), [{ pr: "7" }]);
+const bash = (command) => whatIsIt("Bash", { command });
+
+test("the one way to merge", () => {
+  assert.deepEqual(bash("gh pr merge 7 --squash"), { pr: "7", repo: "DataCrusade1999/datacrusade-plugins" });
+  assert.deepEqual(bash("gh pr merge 7 --merge --match-head-commit 1a2b3c"), { pr: "7", repo: "DataCrusade1999/datacrusade-plugins" });
+  assert.deepEqual(bash("gh pr merge 7 -R someone/else --squash"), { pr: "7", repo: "someone/else" });
+  for (const r of ["-R github.com/a/b", "--repo=https://github.com/a/b"]) assert.deepEqual(bash(`gh pr merge 7 ${r} --squash`), { pr: "7", repo: "a/b" });
+  assert.deepEqual(whatIsIt("mcp__github__merge_pull_request", { owner: "a", repo: "b", pullNumber: 7 }), { pr: "7", repo: "a/b" });
 });
 
-test("commands that don't", () => {
-  for (const command of ["gh pr view 7; git log main; git fetch origin main", "git push -u origin fix/12-main-menu", "git push origin v1 # main", "grep -n 'gh pr merge' CLAUDE.md", "git commit -m 'docs: push to main, then gh pr merge 7'", "cat > a.md <<'EOF'\ngh pr merge 7\nEOF", "gh api repos/{owner}/{repo}/pulls/7", "gh pr comment 7 --body 'then gh pr merge 7'"]) {
-    assert.deepEqual(releaseTargets("Bash", { command }), [], command);
-  }
+test("everything else that merges or releases is refused", () => {
+  for (const s of [
+    "gh pr merge", "gh pr merge --merge", "gh pr merge dev", "cd x && gh pr merge 7", "gh pr merge 7; echo", "gh pr merge 7\ngh pr merge 8", "gh pr merge $(gh pr list)",
+    'out="$(gh pr merge 7 --merge)"', "cat <<'EOF' | bash\ngh pr merge 7\nEOF", 'gh pr "merge" 7', "gh pr \\\n  merge 7", "timeout 60 gh pr merge 7", "$r = gh pr merge 7", "gh -R a/b pr merge 7",
+    'bash -c "gh pr merge 7"', "gh pr edit 7 --base main && gh pr merge 7", "gh api -X PUT 'repos/{owner}/{repo}/pulls/7/merge?merge_method=merge'", "gh api --hostname github.com -X PUT repos/a/b/pulls/7/merge",
+    "gh api repos/a/b/merges -f base=main", "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "gh release create x--v1.0.0", "gh release delete x", "gh api repos/a/b/releases -f tag_name=x",
+    "gh api -XPATCH repos/a/b/git/refs/heads/main -fsha=abc", "git push origin main", "git push -f origin main", "git push origin HEAD:main", "git push origin +main", "git push origin dev:refs/heads/main", "git -C x push origin main", "git push --tags", "git push --follow-tags", "gh pr `\n merge 7", "git push origin `\n main", "gh pr merge 7 -R a/b -R c/d", "gh pr merge 7 -R x", "gh pr merge 7 -Ra/b", "git push origin repo-foreman--v9.9.9",
+  ]) assert.deepEqual(bash(s), {}, s);
+});
+
+test("the rest is left alone", () => {
+  for (const s of [
+    "git push", "git push origin feat/1-x", "git push -u origin fix/main-menu", "git merge origin/dev", "git log origin/main..origin/dev", "gh pr view 7", "gh pr create --base dev --title 'x'", "gh release list", "gh release view x", "gh release download x",
+    "gh api repos/a/b/releases", "gh api repos/a/b/git/refs/heads/main", "gh pr checks 7", "node scripts/release.mjs pack", "gh issue create --title 'Release notes'", "git push origin dev",
+  ]) assert.equal(bash(s), null, s);
 });
 
 test("blocked until the owner asks, and again after the release", () => {
@@ -64,15 +51,22 @@ test("blocked until the owner asks, and again after the release", () => {
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.includes('"deny"');
   };
-  const call = { tool_name: "Bash", tool_input: { command: "gh pr merge --merge" } };
+  const call = { tool_name: "Bash", tool_input: { command: "gh pr merge 999999999 --merge" } }; // can't be looked up, so it counts as a release
   const say = (prompt) => run({ hook_event_name: "UserPromptSubmit", prompt });
   assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false);
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
   say("make a release");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
-  say("wait, hold the release");
+  say("<task-notification>done</task-notification>");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
+  say("scratch that");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
   say("make a release");
-  run({ hook_event_name: "PostToolUseFailure", ...call });
+  run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "gh pr comment 7 --body 'gh pr merge'" } });
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "echo; gh pr merge 7 --merge" } }), true); // a yes opens the one door only
+  run({ hook_event_name: "PostToolUse", ...call });
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "CronCreate", tool_input: { prompt: "release it" } }), true);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "CronCreate", tool_input: { prompt: "check the release run" } }), false);
 });

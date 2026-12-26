@@ -16,7 +16,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
+        "matcher": "^(Bash|PowerShell|Monitor|ScheduleWakeup|CronCreate|mcp__.*merge_pull_request)$",
         "hooks": [
           {
             "type": "command",
@@ -31,21 +31,6 @@
       }
     ],
     "PostToolUse": [
-      {
-        "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"
-            ],
-            "timeout": 30
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
       {
         "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
         "hooks": [
