@@ -1,6 +1,6 @@
 ---
 name: repo-foreman
-description: Run a project on GitHub from plan to merged PR with issues, epics, sub-issues, blocked-by links, milestones, labels, a project board and a roadmap file. Use it whenever the user wants to file or rewrite a GitHub issue, turn a plan, idea list, spec or feedback into issues, break a feature into an epic, set up labels, milestones, issue templates or a board, decide what to work on next, check a backlog for drift, start a branch for an issue, open a PR that closes one, or sort review comments into fix now, follow-up issue or decline. Trigger even if they only say "track this", "make tickets", "plan this out on GitHub" or "what's left for the milestone". Not for Jira, Linear or other trackers, and not for reviewing code or debugging CI.
+description: Run a project on GitHub from plan to merged PR with issues, epics, sub-issues, blocked-by links, milestones, labels, a project board and a roadmap file. Use it whenever the user wants to file or rewrite a GitHub issue, turn a plan, idea list, spec or feedback into issues, break a feature into an epic, set up labels, milestones, issue templates, a security policy or a board, decide what to work on next, check a backlog for drift, start a branch for an issue, open a PR that closes one, or sort review comments into fix now, follow-up issue or decline. Trigger even if they only say "track this", "make tickets", "plan this out on GitHub" or "what's left for the milestone". Not for Jira, Linear or other trackers, and not for reviewing code or debugging CI.
 ---
 
 # Repo foreman
@@ -122,7 +122,7 @@ Recommend one, with the reason, and name the next two.
 
 ## Setting up a repo, and checking a backlog
 
-- To set up labels, milestones, a board, templates or a roadmap file, read `references/setup.md`.
+- To set up labels, milestones, a board, templates, a security policy (`SECURITY.md`) or a roadmap file, read `references/setup.md`.
 - To tidy a backlog, or when the user asks if the board is up to date, read `references/health-check.md`.
 
 ## Shell notes

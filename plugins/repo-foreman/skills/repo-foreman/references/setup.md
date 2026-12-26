@@ -7,7 +7,8 @@ Agree on the parts with the user first. A solo project may only want labels and 
 2. Milestones
 3. Board
 4. Templates
-5. Roadmap file
+5. Security policy
+6. Roadmap file
 
 ## 1. Labels
 
@@ -88,7 +89,44 @@ If the repo already has a form for a kind, improve that one and don't add a seco
 
 Templates work once they are on the default branch. Issue forms apply on the website only; `gh issue create --body-file` skips them, so follow their sections yourself.
 
-## 5. Roadmap file
+## 5. Security policy
+
+Every public repo gets one, however small. Without it, whoever finds a hole has to choose between saying nothing and telling everyone.
+
+1. **See what is there.** Look for `SECURITY.md` in the root, `.github/` and `docs/` of the branch you work on. Then ask GitHub which policy it shows, and whether private reports are on:
+
+   ```bash
+   gh api graphql -F owner="{owner}" -F name="{repo}" --jq .data.repository.securityPolicyUrl -f query='
+     query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { securityPolicyUrl } }'
+   gh api "repos/{owner}/{repo}/private-vulnerability-reporting" --jq .enabled   # a 404 means not available, as in a private repo
+   ```
+
+   - **A file:** improve it where it is, and keep the promises its owner made. A second file would hide it or be hidden by it.
+   - **A URL but no file:** the policy comes from the owner's `.github` repo and already covers this one. Ask whether this repo needs its own. If so, start from that text.
+   - **Neither:** write one, with the steps below.
+2. **Turn private reports on**, with the user's yes. The policy links to them, and a dead link sends people to a public issue:
+
+   ```bash
+   gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"
+   ```
+
+   Then check again. **If the answer isn't `true`** (not available, no admin rights, or the user said no), ask the user which contact to name. Put it in place of the whole "Report it privately" sentence, button included, and leave out the advisory line and the link in step 4. Without a contact, don't add a policy yet: it would tell people to stay quiet and give them nowhere to go. Never use an email address that you found somewhere.
+3. **Copy `assets/SECURITY.md`** to the root. Settle every `<...>` with the repo or the user, not from imagination:
+   - **In scope** names real parts: the packages it publishes, the sites it runs, its release workflows.
+   - **Reply time** is one the owner can keep on a bad week. Ask them; 7 days suits one person.
+   - **Versions:** only the latest release is the honest answer for most projects. If older versions really get fixes, say which.
+   - **Bounty:** none, unless the owner says so. Don't promise a date for a fix.
+4. **Point to it** from the README. If the repo has issue forms, also add it to the `contact_links` in `.github/ISSUE_TEMPLATE/config.yml`, if it isn't there yet, so nobody files a hole as a bug:
+
+   ```yaml
+     - name: Report a security problem
+       url: https://github.com/<owner>/<repo>/security/advisories/new
+       about: Report it privately. Please don't post security problems in public.
+   ```
+
+Before you finish, check that no `<...>` is left in either file.
+
+## 6. Roadmap file
 
 Copy `assets/ROADMAP.md` to `docs/ROADMAP.md`. It explains the order and the rules, and links to the board for live status. Don't list single issues in it: that list is out of date within a week.
 
