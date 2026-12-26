@@ -10,7 +10,7 @@ Thanks for wanting to help. One person maintains this repo, so ideas and reports
 | An early idea | [Talk it over in Ideas](https://github.com/DataCrusade1999/datacrusade-plugins/discussions/new?category=ideas) |
 | A security problem | [Report it privately](SECURITY.md) |
 
-For anything else, write to [access@ashutosh-pandey.com](mailto:access@ashutosh-pandey.com).
+For anything else, write to [ashutosh.pandeyhlr007@gmail.com](mailto:ashutosh.pandeyhlr007@gmail.com).
 
 Be kind and specific. Criticise the work, not the person.
 
