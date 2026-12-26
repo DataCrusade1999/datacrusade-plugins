@@ -64,7 +64,19 @@ gh project link <number> --owner <owner> --repo <repo>
 
 `<owner>` is the login of the user or organisation. `link` doesn't accept `"@me"`.
 
-A new board already has a Status field with Todo, In Progress and Done. Labels carry priority and size, since they also work in `gh issue list` and in search. Add board fields for them only if the user wants to sort or group by them, and then always set both; two copies that disagree are worse than one.
+A new board already has a Status field with Todo, In Progress and Done. If work waits for a review or for a release, five steps show more: Todo, In progress, In review, Ready to release (merged, but users don't have it yet) and Done. Pass the id of each status that exists already. One without its id counts as new, and every card that had it loses its status:
+
+```bash
+gh project field-list <number> --owner <owner> --format json --jq '.fields[] | select(.name=="Status")'
+gh api graphql -f query='mutation { updateProjectV2Field(input: {fieldId: "<field-id>", singleSelectOptions: [
+  {id: "<todo-id>", name: "Todo", color: GRAY, description: "Agreed, not started"},
+  {id: "<in-progress-id>", name: "In progress", color: BLUE, description: "A branch exists"},
+  {name: "In review", color: PURPLE, description: "A pull request is open"},
+  {name: "Ready to release", color: YELLOW, description: "Merged, not with users yet"},
+  {id: "<done-id>", name: "Done", color: GREEN, description: "Users have it"}]}) { clientMutationId } }'
+```
+
+Labels carry priority and size, since they also work in `gh issue list` and in search. Add board fields for them only if the user wants to sort or group by them, and then always set both; two copies that disagree are worse than one.
 
 ```bash
 gh project field-create <number> --owner <owner> --name Priority --data-type SINGLE_SELECT --single-select-options "P0,P1,P2"

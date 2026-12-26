@@ -25,6 +25,8 @@ The repo's conventions win over everything below. A second style beside the firs
 
 Reuse the labels, title style and sections you find, and use the formats here only for what the repo leaves open. In a repo the user doesn't maintain, fill in its template as it stands and keep it short; don't bring in epics, labels or a TL;DR.
 
+**Say what is missing, once.** In a repo the user runs, compare what you found with what the work needs: labels, templates, a security policy in a public repo (it can come from the owner's `.github` repo; `references/setup.md` section 5 shows how to tell), and from about five open issues on a milestone, a board and a roadmap. If something is missing, do the task first, then offer the rest in one message with a sentence on what each part would give them. If they say no, offer to note that in the file with the repo's working rules, so that no later session asks again. Without such a file, leave it at the no.
+
 ## What to do without asking
 
 Issues notify people and are hard to unsend, so match the step to what was asked:
@@ -85,6 +87,8 @@ gh issue edit 57 --add-blocked-by 41
 5. **Create** the milestone, then the epic, then the issues in dependency order, so each number exists before something links to it. Before you run anything, check that every body file starts with its TL;DR.
 6. **Report** the epic's link, what can start now, and what waits for the user.
 
+An issue isn't filed until it is in its place: the labels for kind, priority and size, the milestone and the board card, as far as the repo has them. An epic needs no priority or size. Do it in the same step; "later" is how a board goes stale.
+
 Use the real links (`--parent`, `--blocked-by`), not only text. GitHub shows progress and blocked badges from them, and the queries below read them.
 
 ## What to work on next
@@ -122,7 +126,19 @@ If work passes through more than one branch on its way to users (`dev`, `stage`,
 
    A reviewer's severity label is a hint, not a verdict. A bug with real impact that the PR introduces blocks the merge, whatever its size. Put small follow-ups from one PR into one issue with a checklist, so the backlog doesn't fill with crumbs.
 6. **Merge** only with permission from the user or the repo's written rules. In a repo with staged releases, a merge into the branch users get is a release and needs its own yes, unless those rules say otherwise. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime.
-7. **Close the loop.** Update the docs the change made out of date, in the same PR. When an epic's last sub-issue closes, check its "Done when" list, then close the epic and the milestone and mark them done in the roadmap. If something on the list is still missing, file it as a new sub-issue and keep the epic open. GitHub does none of that by itself, so this is where backlogs start to drift.
+7. **Keep the card true.** Whoever does the work moves the card, at the moment it changes:
+
+   | Now | Status |
+   |---|---|
+   | A branch exists | In progress |
+   | The PR is open | In review, if the board has it |
+   | Merged, but not yet with users | Ready to release, if the board has it |
+   | With users, or the work never leaves the repo | Done |
+   | Closed as not planned or a duplicate | Take the card off the board |
+
+   A board moves a card to Done by itself when its issue closes. Where that happens before the release, because `dev` is the default branch, move it back to Ready to release.
+
+8. **Close the loop.** Before you call the work finished, check that the issue, the card and the PR agree, and move the card if it doesn't. (Merged into `dev`, issue open, card on Ready to release: that agrees. Don't close the issue early.) Update the docs the change made out of date, in the same PR. When an epic's last sub-issue closes, check its "Done when" list, then close the epic and the milestone and mark them done in the roadmap. If something on the list is still missing, file it as a new sub-issue and keep the epic open. GitHub does none of that by itself, so this is where backlogs start to drift.
 
 ## Setting up a repo, and checking a backlog
 
