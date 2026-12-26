@@ -4,6 +4,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 export const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
+/** What a plugin's CHANGELOG.md says about a version. */
+export function notes(dir, version) {
+  const text = existsSync(`${dir}/CHANGELOG.md`) ? readFileSync(`${dir}/CHANGELOG.md`, "utf8") : "";
+  const section = text.split(/^## /m).find((part) => part.split(/\s/, 1)[0] === version);
+  return section?.slice(version.length).trim() ?? "";
+}
+
 /** Every plugin whose plugin.json can be read; check.mjs reports the others. */
 export function plugins() {
   return readdirSync("plugins", { withFileTypes: true })

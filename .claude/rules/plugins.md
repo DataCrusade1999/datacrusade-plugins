@@ -9,6 +9,7 @@ paths:
 `docs/publishing.md` is the guide for adding, changing and submitting a plugin. Follow it. These are the rules that get broken most easily.
 
 - **Version:** a plugin that changed since its last release needs a higher `version` in its `plugin.json`, once per release. *(Checked by `scripts/check.mjs`.)*
+- **Changelog:** a change that people will notice adds a line to that version's section in `CHANGELOG.md`, in the same pull request. It becomes the release notes. *(That the section exists is checked by `scripts/check.mjs`.)*
 - **Name:** a published plugin's `name` never changes. People who installed it would lose it. A new one also goes into `names` in `.github/foreman.json`, so that the owner can ask for its release by name.
 - **README and `PRIVACY.md`** say everything the plugin runs, sends, reads and changes. A new `gh` command that changes a setting belongs in both, in the same pull request. The README is the public listing.
 - **Words the directory refuses:** install steps, sign-in commands, `$` variables, hook names, and the names of settings files and of files with instructions for Claude. *(Checked by `scripts/check.mjs`, as `REFUSED`.)* Reword; don't loosen the check. Foreman Guard is exempt, as `HUB_ONLY`, because it isn't meant for the directory.
