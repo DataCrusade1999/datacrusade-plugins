@@ -241,7 +241,7 @@ test("without Node.js, only a repo with rules is held, and only for what could b
   const run = (command, dir = project) => {
     const PATH = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH");
     const env = { ...process.env, [PATH]: `${shims}${delimiter}${process.env[PATH]}`, CLAUDE_PROJECT_DIR: dir };
-    const r = spawnSync("sh", [fileURLToPath(new URL("without-node.sh", import.meta.url))], { env, input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }), encoding: "utf8" });
+    const r = spawnSync("sh", [fileURLToPath(new URL("without-node.sh", import.meta.url))], { env, input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: "/home/u/membership-app", transcript_path: "C:\\u\\release-x\\t.jsonl", tool_input: { command, description: "Get \"release\" facts" } }), encoding: "utf8" });
     assert.ok([0, 2].includes(r.status), r.stderr);
     assert.equal(r.status === 2, /install Node\.js/.test(r.stderr));
     return r.status === 2;
@@ -254,7 +254,7 @@ test("without Node.js, only a repo with rules is held, and only for what could b
   assert.equal(run(merge), false, "a repo without rules");
   mkdirSync(join(project, ".github"));
   writeFileSync(join(project, ".github/foreman.json"), JSON.stringify(rules));
-  for (const command of [merge, "gh release create v1", "git push origin main", 'gh pr mer"ge" 7']) assert.equal(run(command), true, command);
+  for (const command of [merge, "gh release create v1", "git push origin main", 'gh pr mer"ge" 7', 'echo "cwd": "x"; gh pr merge 7']) assert.equal(run(command), true, command);
   for (const command of ["ls", "npm test", "winget install OpenJS.NodeJS.LTS"]) assert.equal(run(command), false, command);
   assert.equal(run(merge, join(project, "deep", "er")), true, "a session that started further down");
   git("add", ".");

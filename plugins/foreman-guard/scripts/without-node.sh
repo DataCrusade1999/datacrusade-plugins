@@ -4,8 +4,9 @@
 # working rules. Every other command, and every other repo, goes on as if the plugin weren't there.
 RULES=.github/foreman.json
 
-# Quotes and backslashes taken out, so that they can't split a word.
-tr -d "\"'\`^\\\\" | grep -Eiq 'merge|release|push|ship|promote|publish|refs|graphql|create_or_update|delete_file' || exit 0
+# Without the folders and Claude's own description, which say nothing about what the command does.
+# Then without quotes and backslashes, so that they can't split a word.
+LC_ALL=C sed -E 's/"(cwd|transcript_path|description)": *"([^"\\]|\\.)*"//g' | tr -d "\"'\`^\\\\" | grep -Eiq 'merge|release|push|ship|promote|publish|refs|graphql|create_or_update|delete_file' || exit 0
 node -e 'process.exit(parseInt(process.versions.node) < 20 ? 1 : 0)' >/dev/null 2>&1 && exit 0
 
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
