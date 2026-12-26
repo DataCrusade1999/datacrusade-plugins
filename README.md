@@ -1,50 +1,108 @@
+<div align="center">
+
 ![datacrusade-plugins: skills, plugins and MCP servers for Claude](images/banner.svg)
 
-# datacrusade-plugins
-
-Skills, plugins and MCP servers for [Claude Code](https://code.claude.com/docs), in one marketplace. Add it once, then install what you need.
+**Skills, plugins and MCP servers for [Claude Code](https://code.claude.com/docs), in one marketplace.**<br>
+Add it once, then install what you need.
 
 [![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-125452)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/DataCrusade1999/datacrusade-plugins/badge)](https://scorecard.dev/viewer/?uri=github.com/DataCrusade1999/datacrusade-plugins)
+[![Latest release](https://img.shields.io/github/v/release/DataCrusade1999/datacrusade-plugins?label=release&color=0078bf)](https://github.com/DataCrusade1999/datacrusade-plugins/releases)
+[![MIT license](https://img.shields.io/badge/license-MIT-0078bf)](LICENSE)
+
+[Get started](#get-started) · [Plugins](#plugins) · [Docs](docs/index.md) · [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions) · [Wiki](https://github.com/DataCrusade1999/datacrusade-plugins/wiki) · [Roadmap](docs/ROADMAP.md)
+
+</div>
 
 ## Get started
 
-In Claude Code:
+In Claude Code, add the marketplace and install a plugin:
 
 ```
 /plugin marketplace add DataCrusade1999/datacrusade-plugins
-```
-
-Then open `/plugin` and look under **Discover**, or install one by name:
-
-```
 /plugin install repo-foreman@datacrusade-plugins
 ```
 
+Then open one of your projects and just ask:
+
+> **What should I work on next in this repo?**
+
 ## Plugins
 
-| | Plugin | What it does | Try saying |
-|---|---|---|---|
-| 👷 | [**Repo Foreman**](plugins/repo-foreman) | Runs your GitHub project from loose plan to merged pull request | "Turn this plan into GitHub issues" |
-| 🛡️ | [**Foreman Guard**](plugins/foreman-guard) | Makes a repo's working rules hold, on GitHub and in Claude Code | "Nothing goes into main without my yes" |
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Updates
+[![Repo Foreman](plugins/repo-foreman/images/banner.svg)](plugins/repo-foreman)
 
-```
-/plugin marketplace update datacrusade-plugins
-```
+### 👷 [Repo Foreman](plugins/repo-foreman)
 
-To get updates by themselves, open `/plugin`, go to **Marketplaces**, choose this one and turn on auto-update.
+Runs your GitHub project from loose plan to merged pull request.
 
-## Help and security
+- *"Turn this plan into GitHub issues"*
+- *"Is the board up to date?"*
+- *"Is dev ready to go to main?"*
 
-- **Something is broken:** [open an issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues/new/choose).
-- **Questions and ideas:** [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions).
-- **Security problems:** [report them privately](SECURITY.md).
-- **Anything else:** [access@ashutosh-pandey.com](mailto:access@ashutosh-pandey.com).
+[Guide](docs/repo-foreman.md) · `repo-foreman`
 
-How a change ships: [CONTRIBUTING.md](CONTRIBUTING.md). How to add and publish a plugin: [docs/publishing.md](docs/publishing.md).
+</td>
+<td width="50%" valign="top">
 
-## License
+[![Foreman Guard](plugins/foreman-guard/images/banner.svg)](plugins/foreman-guard)
 
-[MIT](LICENSE)
+### 🛡️ [Foreman Guard](plugins/foreman-guard)
+
+Makes a repo's working rules hold, on GitHub and in Claude Code.
+
+- *"Every pull request needs an issue"*
+- *"Nothing goes into main without my yes"*
+- *"Why was this blocked?"*
+
+[Guide](docs/foreman-guard.md) · `foreman-guard`
+
+</td>
+</tr>
+</table>
+
+## See it at work
+
+![Someone asks Claude to turn a loose plan into GitHub issues. Claude answers with four issues in order, with priority, size and what blocks them.](images/at-work.svg)
+
+## Safe by design
+
+| What | How |
+|---|---|
+| 🔏 **Signed** | Every commit is signed, and each new release carries a record of how it was built |
+| 🔍 **Checked and reviewed** | A change gets in once its checks pass and every finding of its review has an answer |
+| 📖 **Open about itself** | Each plugin's README says what it runs, sends and reads. No tracking |
+| ✋ **Released by a person** | Nothing reaches you until the maintainer says so |
+
+[How it works, and what it can't promise](docs/safety.md)
+
+## Try what's next
+
+New plugins and versions wait on the `dev` branch before a release. You can install them from there today.
+
+> [!WARNING]
+> Previews are offered as they are. They may not work properly, and there is no promise that problems in them get fixed.
+
+[How to switch to the preview, and back](docs/preview.md)
+
+## Help
+
+| You want to | Go to |
+|---|---|
+| Report something broken | [Issues](https://github.com/DataCrusade1999/datacrusade-plugins/issues/new/choose) |
+| Ask, suggest or show something | [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions) |
+| Report a security problem | [Privately](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new), never in public. [Policy](SECURITY.md) |
+| Reach the maintainer | [access@ashutosh-pandey.com](mailto:access@ashutosh-pandey.com) |
+| Change something here | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+---
+
+<div align="center">
+
+© 2026 [Ashutosh Pandey](https://github.com/DataCrusade1999) · [MIT license](LICENSE)<br>
+Pictures in the style of [riso-tape](https://github.com/DataCrusade1999/riso-tape), a design system that looks like print
+
+</div>

@@ -7,7 +7,7 @@ You agreed that every change starts with an issue, and that nothing reaches user
 It works on its own, and is made to go with [Repo Foreman](https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/plugins/repo-foreman).
 
 [![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-FFC53D)](LICENSE)
+[![MIT license](https://img.shields.io/badge/license-MIT-0078bf)](LICENSE)
 
 ## Get it
 
@@ -74,4 +74,4 @@ Turn the plugin off in `/plugin`. To take it out of a repo, delete `.github/fore
 
 Open an [issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues). For a security problem, use a [private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new).
 
-[MIT license](LICENSE)
+© 2026 [Ashutosh Pandey](https://github.com/DataCrusade1999) · [MIT license](LICENSE)

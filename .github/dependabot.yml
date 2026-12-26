@@ -29,3 +29,15 @@ updates:
       validator:
         patterns: ["*"]
         update-types: [minor, patch]
+
+  # The docs site.
+  - package-ecosystem: pip
+    directory: /docs
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    groups:
+      docs:
+        patterns: ["*"]
+        update-types: [minor, patch]

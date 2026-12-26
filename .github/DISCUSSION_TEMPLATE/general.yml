@@ -1,0 +1,11 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For anything that fits nowhere else. A question gets a faster answer in [Q&A](https://github.com/DataCrusade1999/datacrusade-plugins/discussions/categories/q-a), and a security problem belongs in a [private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new).
+  - type: textarea
+    id: text
+    attributes:
+      label: What's on your mind?
+    validations:
+      required: true
