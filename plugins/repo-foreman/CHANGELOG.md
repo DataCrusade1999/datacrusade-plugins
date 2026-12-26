@@ -12,7 +12,7 @@ New:
 Different from 1.0.2:
 
 - **Issues close with the release.** If pull requests go into `dev` and `main` is the default branch, Claude no longer closes the issue by hand after the merge. It marks it "Ready to release", and GitHub closes it when the work reaches `main`.
-- **A merge that releases needs its own yes.** Passing checks, or an earlier yes to another merge, aren't enough.
+- **A merge that releases needs its own yes.** Passing checks, or an earlier yes to another merge, aren't enough, unless your repo's written rules say so.
 
 You don't have to do anything after the update. Repos that are already set up stay as they are until you ask for a change.
 

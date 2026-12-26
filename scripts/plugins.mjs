@@ -7,11 +7,13 @@ export const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).
 /** What a plugin's CHANGELOG.md says about a version. */
 export function notes(dir, version) {
   const text = existsSync(`${dir}/CHANGELOG.md`) ? readFileSync(`${dir}/CHANGELOG.md`, "utf8") : "";
-  let fence = false;
+  let fence = ""; // the marks that opened a code block, where a heading isn't one
   let inside = false;
   const lines = text.split(/\r?\n/).filter((line) => {
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    const heading = !fence && line.match(/^## \[?([^\s\]]+)/);
+    const [, marks, rest] = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) ?? [];
+    if (marks && !fence && !(marks[0] === "`" && rest.includes("`"))) fence = marks;
+    else if (marks?.startsWith(fence) && !rest.trim()) fence = "";
+    const heading = !fence && line.match(/^##\s+\[?([^\s\]]+)/);
     if (heading) inside = heading[1] === version;
     return inside && !heading;
   });
