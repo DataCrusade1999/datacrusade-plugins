@@ -18,7 +18,7 @@ This covers what you touch: a plugin's name, its commands, the settings and file
 
 ## What you can count on
 
-- **Every release says what changed,** in words for the people who use it. You find it in the plugin's `CHANGELOG.md` and in the [release notes](https://github.com/DataCrusade1999/datacrusade-plugins/releases).
+- **Every release says what changed,** in words for the people who use it. You find it in the plugin's `CHANGELOG.md`, and for releases after `repo-foreman` 1.0.2 also in the [release notes](https://github.com/DataCrusade1999/datacrusade-plugins/releases).
 - **A released version never changes.** Its tag can't be moved. If a release is wrong, a higher version fixes it.
 - **A plugin's name never changes** once it is released.
 - **Only the latest version of each plugin gets fixes,** security fixes included. See the [security policy](https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/SECURITY.md).
