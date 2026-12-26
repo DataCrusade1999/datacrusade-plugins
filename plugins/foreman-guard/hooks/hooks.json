@@ -1,5 +1,5 @@
 {
-  "description": "Holds a repo to the working rules in its .github/foreman.json. Does nothing in a repo without that file.",
+  "description": "Holds a repo to the working rules in its .github/foreman.json. Checks and stops nothing in a repo without that file.",
   "hooks": {
     "UserPromptSubmit": [
       {

@@ -27,5 +27,8 @@ It stops mistakes, not intent. The branch rules on GitHub are the part that hold
 ### What is the preview channel?
 The `dev` branch, with what comes next. It may not work properly, and there is no promise of support. [How to use it](https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/docs/preview.md).
 
+### Will an update break something?
+The version tells you: only a new first number asks something of you, or a new second one while the plugin is below 1.0. [How versions work](https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/docs/versioning.md).
+
 ### Can I add a plugin of my own?
 Not at the moment: only the maintainer changes the code. [Ideas](https://github.com/DataCrusade1999/datacrusade-plugins/discussions/categories/ideas) are very welcome.

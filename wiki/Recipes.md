@@ -28,6 +28,12 @@ It reads first and changes nothing until you agree to the list.
 
 > Sort out the review comments on PR *31*. Fix what's real and small, file the rest, and tell the reviewer why when you disagree.
 
+### Set up a new repo
+
+> Set this repo up. Who should be able to do what, how should the history look, and what happens to merged branches?
+
+It asks you first, shows a table of settings, and changes them once you agree.
+
 ### Find out what a release would ship
 
 > Is dev ready to go to main? Show me what users will notice.

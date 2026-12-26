@@ -36,6 +36,8 @@ Claude sees that a plugin fits and uses it. To pick one yourself, call it by nam
 
 To get updates by themselves, open `/plugin`, go to **Marketplaces**, choose this one and turn on auto-update.
 
+[Versions](versioning.md) explains what a new number means for you.
+
 ## Remove it
 
 Open `/plugin`, choose the plugin and uninstall it. This takes out the marketplace and everything you installed from it:
