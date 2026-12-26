@@ -20,7 +20,7 @@ Then install what you want to try:
 /plugin install repo-foreman@datacrusade-plugins
 ```
 
-`/plugin` shows the version. If it is higher than the [latest release](https://github.com/DataCrusade1999/datacrusade-plugins/releases), you have the preview.
+To see which channel you have, open `/plugin`, then **Marketplaces**: the preview's source ends in `#dev`. The version alone doesn't tell, because a preview can have the same number as the plugin's latest [release](https://github.com/DataCrusade1999/datacrusade-plugins/releases).
 
 ## Get the newest preview
 

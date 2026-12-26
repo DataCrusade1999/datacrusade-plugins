@@ -62,6 +62,6 @@ Type it as a message of its own. It counts for one release and for two hours, an
 | `issue` | Which changes need an issue: `always`, `except-docs` or `never` |
 | `docs` | The files that count as documents for `except-docs` |
 | `branch` | The naming rule for branches. Leave it out for none |
-| `issueNeeds` | What an issue must have: a summary line, labels, a milestone, a place on the board |
+| `issueNeeds` | What an issue must have: a summary line, labels, a milestone, a place on the board. The check on GitHub can't see the board, so only Claude Code points that out |
 
 This hub [uses it too](https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/.github/foreman.json).

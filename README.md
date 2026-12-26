@@ -7,8 +7,8 @@ Add it once, then install what you need.
 
 [![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/DataCrusade1999/datacrusade-plugins/badge)](https://scorecard.dev/viewer/?uri=github.com/DataCrusade1999/datacrusade-plugins)
-[![Latest release](https://img.shields.io/github/v/release/DataCrusade1999/datacrusade-plugins?label=release&color=125452)](https://github.com/DataCrusade1999/datacrusade-plugins/releases)
-[![MIT license](https://img.shields.io/badge/license-MIT-125452)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/DataCrusade1999/datacrusade-plugins?label=release&color=0078bf)](https://github.com/DataCrusade1999/datacrusade-plugins/releases)
+[![MIT license](https://img.shields.io/badge/license-MIT-0078bf)](LICENSE)
 
 [Get started](#get-started) · [Plugins](#plugins) · [Docs](docs/index.md) · [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions) · [Wiki](https://github.com/DataCrusade1999/datacrusade-plugins/wiki) · [Roadmap](docs/ROADMAP.md)
 
@@ -73,7 +73,7 @@ Makes a repo's working rules hold, on GitHub and in Claude Code.
 | What | How |
 |---|---|
 | 🔏 **Signed** | Every commit is signed, and each new release carries a record of how it was built |
-| 🔍 **Checked and reviewed** | No change gets in without passing checks and a review with every finding answered |
+| 🔍 **Checked and reviewed** | A change gets in once its checks pass and every finding of its review has an answer |
 | 📖 **Open about itself** | Each plugin's README says what it runs, sends and reads. No tracking |
 | ✋ **Released by a person** | Nothing reaches you until the maintainer says so |
 
@@ -102,6 +102,7 @@ New plugins and versions wait on the `dev` branch before a release. You can inst
 
 <div align="center">
 
-Built by [Ashutosh Pandey](https://github.com/DataCrusade1999) · [MIT license](LICENSE)
+© 2026 [Ashutosh Pandey](https://github.com/DataCrusade1999) · [MIT license](LICENSE)<br>
+Pictures in the style of [riso-tape](https://github.com/DataCrusade1999/riso-tape), a design system that looks like print
 
 </div>

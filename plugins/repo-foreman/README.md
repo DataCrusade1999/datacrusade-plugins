@@ -5,7 +5,7 @@
 Tell Claude what you want to get done. Repo Foreman turns it into clear GitHub issues in the right order, tells you what to do next, and keeps the board honest until the work is merged.
 
 [![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-FFC53D)](LICENSE)
+[![MIT license](https://img.shields.io/badge/license-MIT-0078bf)](LICENSE)
 
 ## Get it
 
@@ -118,4 +118,4 @@ More in the [privacy policy](PRIVACY.md).
 
 Open an [issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues). For a security problem, use a [private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new).
 
-[MIT license](LICENSE)
+© 2026 [Ashutosh Pandey](https://github.com/DataCrusade1999) · [MIT license](LICENSE)

@@ -17,6 +17,7 @@ html_title = "datacrusade-plugins"
 html_static_path = ["_static"]
 html_css_files = ["hub.css"]
 html_favicon = "_static/logo.svg"
+# Colours of riso-tape's Overprint theme, light and dark: https://github.com/DataCrusade1999/riso-tape
 html_theme_options = {
     "light_logo": "logo.svg",
     "dark_logo": "logo.svg",
@@ -24,17 +25,49 @@ html_theme_options = {
     "source_branch": "dev",
     "source_directory": "docs/",
     "light_css_variables": {
-        "color-brand-primary": "#125452",
-        "color-brand-content": "#0E6B68",
-        "color-sidebar-background": "#F1F7F6",
-        "color-sidebar-background-border": "#D3E4E2",
+        "color-brand-primary": "#1D2340",
+        "color-brand-content": "#00558A",
+        "color-sidebar-background": "#F1F2EE",
+        "color-sidebar-background-border": "#0078BF",
     },
     "dark_css_variables": {
-        "color-brand-primary": "#FFC53D",
-        "color-brand-content": "#7FD6CF",
-        "color-background-primary": "#0E1B1B",
-        "color-background-secondary": "#122423",
-        "color-sidebar-background": "#0B1716",
-        "color-sidebar-background-border": "#1F3533",
+        "color-brand-primary": "#F1F2EE",
+        "color-brand-content": "#91C1DB",
+        "color-background-primary": "#0C2269",
+        "color-background-secondary": "#142254",
+        "color-sidebar-background": "#142254",
+        "color-sidebar-background-border": "#78B5D6",
     },
 }
+
+# The sidebar. It is added here and not written in index.md, where GitHub would show it as code.
+SIDEBAR = """
+```{toctree}
+:hidden:
+:caption: Use it
+
+getting-started
+repo-foreman
+foreman-guard
+preview
+```
+
+```{toctree}
+:hidden:
+:caption: Behind it
+
+safety
+publishing
+ROADMAP
+GitHub <https://github.com/DataCrusade1999/datacrusade-plugins>
+```
+"""
+
+
+def add_sidebar(app, docname, source):
+    if docname == "index":
+        source[0] += SIDEBAR
+
+
+def setup(app):
+    app.connect("source-read", add_sidebar)

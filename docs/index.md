@@ -14,23 +14,3 @@ One marketplace of skills, plugins and MCP servers for [Claude Code](https://cod
 | 🛡️ [Foreman Guard](foreman-guard.md) | Makes a repo's working rules hold, on GitHub and in Claude Code |
 
 **New here?** [Get started](getting-started.md) takes about five minutes. **Want what's next?** The [preview channel](preview.md) has plugins before they are released.
-
-```{toctree}
-:hidden:
-:caption: Use it
-
-getting-started
-repo-foreman
-foreman-guard
-preview
-```
-
-```{toctree}
-:hidden:
-:caption: Behind it
-
-safety
-publishing
-ROADMAP
-GitHub <https://github.com/DataCrusade1999/datacrusade-plugins>
-```

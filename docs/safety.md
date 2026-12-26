@@ -8,8 +8,8 @@ A plugin works with your permissions, on your computer. So it should be clear wh
 |---|---|
 | Every change is a pull request | GitHub refuses a direct push to `dev` and `main` |
 | Every commit is signed | GitHub refuses one that isn't, on every branch |
-| Every pull request is checked | The plugin's structure, its version, the hub's [working rules](foreman-guard.md) and new dependencies |
-| Every pull request is reviewed | Findings are answered in the open. An open one blocks the merge |
+| Every pull request is checked | GitHub refuses the merge until the checks pass: the plugin's structure, its version, these docs, the hub's [working rules](foreman-guard.md) and new dependencies |
+| Every pull request is reviewed | The maintainer's own rule. Findings are answered in the open, and GitHub refuses the merge while one has no answer |
 | The code is scanned | CodeQL, secret scanning and OpenSSF Scorecard |
 | A person approves each release | Work waits on `dev` until the maintainer says so |
 
