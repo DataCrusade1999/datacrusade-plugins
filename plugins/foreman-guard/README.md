@@ -16,7 +16,9 @@ It works on its own, and is made to go with [Repo Foreman](https://github.com/Da
 /plugin install foreman-guard@datacrusade-plugins
 ```
 
-You also need Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in. Install Node.js first: the plugin blocks what it can't check, so without it Claude can't run commands in any repo. On an older Claude Code, a stop that fails lets the command through.
+You also need Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in.
+
+**Without Node.js,** the plugin can't check anything. In a repo without rules, it stops nothing then either. In a repo with rules, it blocks whatever could be a merge, a release or a push, and tells you what to install or how to turn it off. On Windows, this part needs Git Bash, which comes with Git for Windows.
 
 Then open your repo in Claude Code and say:
 
@@ -32,7 +34,7 @@ Claude shows you the rules first, and sets them up once you agree. **Until a rep
 | 2 | **A check** on every pull request | One without an issue, into the wrong branch, or with an issue that misses its labels or milestone | Stop someone who may change the branch rules or the workflow |
 | 3 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for, or a push straight to one | See a click in a browser, or what a script does |
 
-The third layer guards against mistakes. It isn't a lock, and it only works in sessions started in your repo with the plugin on.
+The third layer guards against mistakes. It isn't a lock. It only works in sessions started in your repo with the plugin on, and a command goes through if the plugin can't start or its check takes more than a minute.
 
 ## How you give your yes
 
@@ -59,7 +61,7 @@ In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `m
 
 ## What it runs and sends
 
-- **In every Claude Code session,** hooks start a small Node script: when you send a message, and before and after a command or a merge runs. In a repo without a rules file, the script ends right there.
+- **In every Claude Code session,** hooks start a small Node script: when you send a message, and before and after a command or a merge runs. In a repo without a rules file, the script ends right there. A second script, for computers without Node.js, runs before each command.
 - **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is a small folder in your computer's temp folder that stands for your yes, with the id of the command that used it.
 - It uses the GitHub CLI with your own sign-in to look up where a pull request goes, and what a new issue or pull request misses.
 - **On GitHub,** the check reads the pull request, its issue and the rules, with the read-only token of the run.

@@ -10,8 +10,8 @@ You agreed that every change starts with an issue, and that nothing reaches user
 
 It needs Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in.
 
-> [!IMPORTANT]
-> Install Node.js first. The plugin blocks what it can't check, so without Node.js Claude can't run commands in any repo.
+> [!NOTE]
+> **No Node.js?** Repos without rules aren't affected. In a repo with rules, the plugin then blocks whatever could be a merge, a release or a push, and tells you what to install or how to turn it off. On Windows, this part needs Git Bash, which comes with Git for Windows.
 
 Then open your repo in Claude Code and say:
 
@@ -28,7 +28,7 @@ Claude shows you the rules, and sets them up once you agree. Until a repo has a 
 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for | See a click in a browser, or what a script does |
 
 > [!IMPORTANT]
-> The stop in Claude Code guards against mistakes. It isn't a lock, and it works only in sessions started in your repo with the plugin on. The branch rules are what holds for everyone.
+> The stop in Claude Code guards against mistakes. It isn't a lock, and it works only in sessions started in your repo with the plugin on. A command goes through if the plugin can't start or its check takes more than a minute. The branch rules are what holds for everyone.
 
 ## Giving your yes
 

@@ -14,6 +14,8 @@
 //     Also blocks scheduling such a message, because a scheduled one looks the same as one that was typed.
 //   PostToolUseFailure: gives the message back if the pull request is still open. PostToolUse: after a new issue or pull request, says what it misses.
 //
+// Without Node.js none of this can start. without-node.sh, which runs beside it, covers that.
+//
 // The hook guards against a mistake, not against someone who wants to get past it: it can't see a script's contents
 // or a click in a browser. The branch rules on GitHub hold in every case, but can't know what the owner said.
 import { execFileSync } from "node:child_process";
@@ -218,8 +220,10 @@ const deny = (permissionDecisionReason) => console.log(JSON.stringify({ hookSpec
 
 const git = (dir, ...args) => {
   try {
-    return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
+    return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch (error) {
+    // All limits in here add up to less than the hook's own, because a hook that runs out of time lets the command through.
+    if (error.code === "ETIMEDOUT") throw error;
     return "";
   }
 };
@@ -260,6 +264,8 @@ function afterCreate(input, repo, rules) {
   if (problems.length) console.log(JSON.stringify({ decision: "block", reason: `This breaks the repo's working rules (${RULES}). Put it right now:\n${problems.map((p) => `- ${p}`).join("\n")}` }));
 }
 
+let failsClosed = false; // whether an error in here blocks the command: only before it runs, and only in a repo with rules
+
 function hook() {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const root = repoRoot(process.env.CLAUDE_PROJECT_DIR ?? input.cwd);
@@ -276,8 +282,11 @@ function hook() {
   };
   const prompt = input.hook_event_name === "UserPromptSubmit";
   const asked = prompt && existsSync(dir); // then any message may take it back
+  const before = input.hook_event_name === "PreToolUse";
+  failsClosed = before && root !== null && existsSync(join(root, RULES));
   const text = root && rulesText(root, JSON.stringify(input.tool_input ?? input.prompt ?? "") + input.tool_name, asked);
   if (!text) return;
+  failsClosed = before;
   let rules, broken;
   try {
     rules = readRules(text);
@@ -286,7 +295,6 @@ function hook() {
     rules = { promotions: {}, release: ["main", "master"] };
   }
   const cwd = input.cwd ?? root;
-  const before = input.hook_event_name === "PreToolUse";
   if (prompt) {
     const wants = wantsRelease(String(input.prompt ?? ""), rules);
     if (wants !== null) rmSync(dir, { recursive: true, force: true });
@@ -364,5 +372,13 @@ function hook() {
 // Both paths resolved, so that a clone opened through a link still runs this.
 if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   if (process.argv[2] === "check") check(process.argv[3]);
-  else hook();
+  else {
+    try {
+      hook();
+    } catch (error) {
+      if (!failsClosed) throw error;
+      console.error(`Foreman Guard could not check this against the working rules, so it is blocked: ${error.message}. Tell the user. They can turn the plugin off in /plugin.`);
+      process.exitCode = 2;
+    }
+  }
 }

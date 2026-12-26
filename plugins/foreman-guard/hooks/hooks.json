@@ -25,8 +25,13 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/scripts/guard.mjs"
             ],
-            "timeout": 30,
-            "onFailure": "block"
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/without-node.sh\"",
+            "shell": "bash",
+            "timeout": 30
           }
         ]
       }

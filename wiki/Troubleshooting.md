@@ -22,7 +22,8 @@
 
 | You see | Why | Do |
 |---|---|---|
-| Claude can't run any command, in any repo | The plugin blocks what it can't check, and it needs Node.js for that | Install Node.js 20 or later, or turn the plugin off in `/plugin` |
+| "Foreman Guard needs Node.js 20 or later" | The repo has rules, and nothing can check them. Only what could be a merge, a release or a push is blocked | Install Node.js and start Claude Code again, or turn the plugin off in `/plugin` |
+| "hook failed" after each command, but nothing is blocked | Node.js is missing. The repo has no rules, or this is Windows without Git Bash, where nothing holds the rules in Claude Code | Install Node.js. Without rules, you can also ignore it |
 | "This would release to users" | Nobody asked for a release in this session | Answer "make a release", as a message of its own |
 | It still blocks after your yes | You typed something else since, or two hours went by | Say it again |
 | "happens in one way only" | The command does more than one thing, or only mentions a merge | Let Claude run the merge by itself |
