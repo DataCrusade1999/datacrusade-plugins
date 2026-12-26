@@ -197,6 +197,33 @@ write(
     text("Every issue opens with one line that says what it is about.", 600, 442, 20, DEEP),
 )
 
+# ---------------------------------------------------------------- The wiki
+CARD = '<rect x="18" y="26" width="84" height="70" rx="8"/><path d="M18 46h84" fill="none"/><path d="M32 62h54M32 78h34" fill="none" stroke-linecap="round"/>'
+WRENCH = '<path d="M78 14a28 28 0 0 0-26 38L18 86a11 11 0 0 0 16 16l34-34a28 28 0 0 0 36-34L88 50 72 48 70 32 86 16a28 28 0 0 0-8-2z"/>'
+ASK = '<path d="M22 18h76a8 8 0 0 1 8 8v50a8 8 0 0 1-8 8H60L38 104V84H22a8 8 0 0 1-8-8V26a8 8 0 0 1 8-8z"/><path d="M48 42q2-11 13-11t12 11q0 7-12 13v5M61 71h.1" fill="none" stroke-linecap="round" stroke-width="8"/>'
+BULB = '<path d="M60 10a34 34 0 0 0-20 61q5 4 5 11h30q0-7 5-11A34 34 0 0 0 60 10z"/><path d="M47 94h26M52 106h16" fill="none" stroke-linecap="round" stroke-width="8"/>'
+PAGES = [
+    ("recipes", "Recipes", "Words that work, ready to copy", CARD),
+    ("troubleshooting", "Troubleshooting", "What you see, why, and what to do", WRENCH),
+    ("faq", "FAQ", "Quick questions, short answers", ASK),
+    ("plugin-ideas", "Plugin ideas", "What may come, and how to suggest one", BULB),
+]
+for file, title, line, shape in PAGES:
+    write(f"wiki/images/{file}.svg", 1280, 220, title, line, ground(1280, 220), icon(shape, 1080, 44, 1.15, BLUE, NAVY, PINK), name(title, 56, 124, 86), text(line, 60, 176, 28, DEEP))
+    write(f"wiki/images/tile-{file}.svg", 620, 220, title, line, ground(620, 220), icon(shape, 28, 34, 0.9, BLUE, NAVY, PINK), name(title, 158, 104, 58), text(line, 32, 184, 25))
+
+
+def tile(x, y, ink, shape):
+    return sheet(x, y, 150, 130, ink) + icon(shape, x + 20, y + 8, 0.92)
+
+
+write(
+    "wiki/images/home.svg", 1280, 340, "The datacrusade-plugins wiki", "The words The wiki beside four prints in blue and pink ink: a recipe card, a wrench, a question and a light bulb.",
+    ground(1280, 340),
+    name("datacrusade-plugins", 56, 140, 78, face=GRENZE), name("The wiki", 58, 228, 64), text("Recipes, fixes and answers from using the plugins.", 60, 284, 26, DEEP),
+    tile(900, 28, BLUE, CARD), tile(1066, 28, PINK, WRENCH), tile(900, 174, PINK, ASK), tile(1066, 174, BLUE, BULB),
+)
+
 # ---------------------------------------------------------------- Square marks: the docs site, and the plugins' icons
 def mark(path, title, fill, *parts):
     write(path, 128, 128, title, title, f'<rect width="128" height="128" rx="18" fill="{fill}"/>', *parts)
