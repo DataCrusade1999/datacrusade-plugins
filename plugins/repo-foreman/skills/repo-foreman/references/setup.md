@@ -55,7 +55,7 @@ For a real date, add `-f due_on="2030-06-30T00:00:00Z"`.
 
 ## 3. Board
 
-It needs the `project` scope: the user runs `gh auth refresh -s project`.
+It needs a sign-in with the `project` scope. If it is missing, `gh` says how to add it; the user does that.
 
 ```bash
 gh project create --owner <owner> --title "Roadmap"      # prints the URL, which ends in the board's number
@@ -109,8 +109,8 @@ Every public repo gets one, however small. Without it, whoever finds a hole has 
 1. **See what is there.** Look for `SECURITY.md` in the root, `.github/` and `docs/`, on the branch you work on and on the default branch. Then ask GitHub which policy it shows, and whether private reports are on:
 
    ```bash
-   gh api graphql -F owner="{owner}" -F name="{repo}" --jq .data.repository.securityPolicyUrl -f query='
-     query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { securityPolicyUrl } }'
+   gh api graphql --jq .data.repository.securityPolicyUrl -f query='{
+     repository(owner: "<owner>", name: "<repo>") { securityPolicyUrl } }'
    gh api "repos/{owner}/{repo}/private-vulnerability-reporting" --jq .enabled   # a 404 means not available, as in a private repo
    ```
 
@@ -146,8 +146,8 @@ Not every repo needs one, and only the owner knows who may contribute. So look, 
 1. **Look.** Is there a `CONTRIBUTING.md` in the root, `.github/` or `docs/`, on the branch you work on or the default branch, or a section in the README? If so, improve that one. Then ask GitHub which guide it shows, and who the repo is for:
 
    ```bash
-   gh api graphql -F owner="{owner}" -F name="{repo}" --jq .data.repository -f query='
-     query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
+   gh api graphql --jq .data.repository -f query='{
+     repository(owner: "<owner>", name: "<repo>") {
        visibility hasDiscussionsEnabled securityPolicyUrl contributingGuidelines { url } } }'
    ```
 

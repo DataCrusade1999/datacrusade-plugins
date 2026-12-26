@@ -24,6 +24,8 @@ Copy `plugins/repo-foreman` as a start. Then:
 
 **Get the icon right before you submit.** The directory takes it from the repo only once, the first time the plugin is saved or submitted there.
 
+**Some words get a plugin refused.** The directory's automatic check looks at every file for install steps, sign-in commands, `$` variables, hook names, and the names of settings files and of files with instructions for Claude. It matches words, not meaning. `node scripts/check.mjs` looks for the same ones, as far as they are known. Say it in other words, or explain in an appeal why the plugin needs it.
+
 **The README must say everything the plugin runs, sends or fetches.** Reviewers compare it with the files.
 
 ## 2. Try it

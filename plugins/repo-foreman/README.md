@@ -7,16 +7,11 @@ Tell Claude what you want to get done. Repo Foreman turns it into clear GitHub i
 [![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-FFC53D)](LICENSE)
 
-## Install
+## Get it
 
-In Claude Code:
+Follow [the three lines on the hub's front page](https://github.com/DataCrusade1999/datacrusade-plugins#get-started).
 
-```
-/plugin marketplace add DataCrusade1999/datacrusade-plugins
-/plugin install repo-foreman@datacrusade-plugins
-```
-
-You also need the [GitHub CLI](https://cli.github.com) 2.97 or later, signed in with `gh auth login`. For project boards, run `gh auth refresh -s project` once.
+It works through the [GitHub CLI](https://cli.github.com), version 2.97 or later, which has to be signed in to your account. Project boards need one more permission, `project`; Claude tells you when it is missing.
 
 ## Use it
 
@@ -107,7 +102,7 @@ flowchart LR
 
 - **Every issue starts with a TL;DR,** so you can read a backlog in a minute.
 - **Each kind of issue gets its own format.** Bugs have steps to reproduce, features start from the problem, and decisions list the options.
-- **Your repo's rules win.** It reads `CLAUDE.md`, `CONTRIBUTING.md`, your labels and your templates first, and follows them over its own defaults.
+- **Your repo's rules win.** It reads the instructions your repo has for Claude, `CONTRIBUTING.md`, your labels and your templates first, and follows them over its own defaults.
 
 ## What it runs and sends
 
