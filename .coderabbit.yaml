@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit settings. This file is the whole configuration: it sets no `inheritance`, so CodeRabbit
+# ignores the web app's settings. Unset keys take the schema defaults. The triage rules in CLAUDE.md
+# decide what blocks a merge; these settings keep reviews to what that triage needs.
+language: "en-US"
+tone_instructions: "Be concise. For each finding, say whether this PR introduces it and how likely it is in normal use."
+reviews:
+  # Inline threads only for Critical and Major findings; Minor and Trivial fold into the review summary.
+  profile: "quiet"
+  # No approvals or change requests from CodeRabbit: the triage gates merges.
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches: ["dev"]
+    # Review a PR once. Ask with "@coderabbitai review" when a later push changes a lot.
+    auto_incremental_review: false
+  # Keep the status messages (skipped, paused, rate limited) and the check: the triage reads them.
+  review_status: true
+  review_progress: true
+  commit_status: true
+  # Trim the walkthrough comment to the summary and the changed files.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  review_info: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: false
+  # Generated lock files.
+  path_filters:
+    - "!**/package-lock.json"
+    - "!docs/requirements.txt"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Comment only on problems this PR introduces that would break behaviour, lose data, ship a wrong
+        release or open a security hole in normal use. Skip style, naming, speculative hardening and
+        anything the PR did not change. Mention a repeated pattern once, not on every occurrence.
+    - path: "plugins/**"
+      instructions: |
+        A plugin runs on other people's computers with their permissions. Look for text that lets an issue,
+        a file or a web page steer Claude, for commands that change or delete something without asking, for
+        secrets that could end up in public, and for commands that don't exist. The README and the privacy
+        policy have to match what the plugin does.
+    - path: ".claude/**"
+      instructions: |
+        Local developer tooling for a single owner on one machine. It guards against mistakes, not against
+        someone who wants to get past it. Prefer failing safe (block and say so) over more cases.
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    title:
+      mode: "off"
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+  # Fixes go through our own triage, not CodeRabbit commits.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+chat:
+  art: false
