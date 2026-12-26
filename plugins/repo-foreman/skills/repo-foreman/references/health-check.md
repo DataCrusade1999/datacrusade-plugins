@@ -41,7 +41,7 @@ gh project item-list <number> --owner <owner> --query 'is:closed -status:Done' -
 ## 5. By reading
 
 - Cards In Progress with no branch or PR: stalled, or never moved back.
-- `needs decision` issues: list them for the user as questions, each with a recommendation. They are often what really holds a milestone up.
+- `needs decision` issues: put them to the user as questions, with the issue's options and your recommendation (`interview.md`, section 1). They are often what really holds a milestone up.
 - Open issues that a merged PR already solved, or that contradict a later decision.
 - The roadmap file against the milestones: does it call something done that GitHub shows open, or the other way round?
 

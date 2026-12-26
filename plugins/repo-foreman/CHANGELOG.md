@@ -4,7 +4,7 @@
 
 New:
 
-- **Setting up a new repo starts with a few questions:** who the project is open to, how its history should look, and whether merged branches are deleted. The repo's settings and branch rules follow from your answers, and nothing changes before you agree. You can ask for that part alone, too.
+- **It interviews you instead of guessing.** Every choice comes with a few options, a line on what each means for you, and a recommendation with the reason. For a new repo, that covers who the project is open to, how its history should look, how work reaches your users, and which parts you want. The repo's settings and branch rules follow from your answers, and nothing changes before you agree. You can ask for that part alone, too.
 - **A security policy and a contributing guide** that fit your repo. A private repo, or one that takes no outside code, gets a different guide or none.
 - **More ways of working:** `dev` and `main`, a staging branch in between, and stacked pull requests. You also decide whether small chores need an issue.
 - **It notices missing set-up,** such as a repo without a board, and keeps the cards on the board in step with the work.
