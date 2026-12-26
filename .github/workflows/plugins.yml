@@ -161,21 +161,11 @@ jobs:
         run: node scripts/summary.mjs lint
 
   # The hooks start programs and a shell script, and that is where the systems differ.
-  systems:
-    name: works on ${{ matrix.system }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { system: Linux, runner: ubuntu-24.04 }
-          - { system: Windows, runner: windows-2025 }
-    runs-on: ${{ matrix.runner }}
+  # Windows and macOS have a workflow of their own, other-systems.yml, which nothing waits for.
+  linux:
+    name: works on Linux
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
-    defaults:
-      run:
-        shell: bash
-    env:
-      SYSTEM: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -184,11 +174,12 @@ jobs:
         with:
           node-version: 20 # the oldest that Foreman Guard supports
       - name: Test Foreman Guard
+        shell: bash # stops at a failure in front of a pipe, which the default does not
         run: |
           if node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee guard.txt; then
-            printf '## ✅ Foreman Guard works on %s\n\n%s tests passed.\n' "$SYSTEM" "$(sed -n 's/^. pass //p' guard.txt)" >> "$GITHUB_STEP_SUMMARY"
+            printf '## ✅ Foreman Guard works on Linux\n\n%s tests passed.\n' "$(sed -n 's/^. pass //p' guard.txt)" >> "$GITHUB_STEP_SUMMARY"
           else
-            { printf '## ❌ Foreman Guard fails on %s\n\n~~~~text\n' "$SYSTEM"; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            { printf '## ❌ Foreman Guard fails on Linux\n\n~~~~text\n'; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
@@ -249,7 +240,7 @@ jobs:
 
   release:
     name: release
-    needs: [check, lint, systems]
+    needs: [check, lint, linux]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
