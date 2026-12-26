@@ -19,7 +19,7 @@ Small projects don't need all of this. Issues with labels are enough until a goa
 
 The repo's conventions win over everything below. A second style beside the first is worse than either one. Before the first write in a repo, look at:
 
-- `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, and any roadmap or status file, for the branch model and recorded decisions
+- The files with instructions for Claude and other assistants, `CONTRIBUTING.md`, and any roadmap or status file, for the branch model and recorded decisions
 - `.github/ISSUE_TEMPLATE/` and the PR template
 - `gh label list --limit 200`, `gh issue list --state all --limit 20`, `gh api "repos/{owner}/{repo}/milestones?state=all"`, `gh project list --owner <owner>`
 
@@ -35,7 +35,7 @@ Issues notify people and are hard to unsend, so match the step to what was asked
 - **A batch, or anything that changes the repo's set-up** (labels, milestones, a board, templates): show the plan first as a short table with title, labels and what blocks it. Create it once the user agrees. Asking them to correct ten issues after the fact costs far more than one check before.
 - **Merging, closing someone else's issue, deleting anything:** only when the user or the repo's written rules say so.
 
-Issues in a public repo are public. Leave out credentials, private names, customer data and internal links. Send a security hole to a private advisory (`/security/advisories/new`), not to an issue. Write `@name` only for a person you mean to notify.
+Issues in a public repo are public. Leave out passwords, keys, private names, customer data and internal links. Send a security hole to a private advisory (`/security/advisories/new`), not to an issue. Write `@name` only for a person you mean to notify.
 
 ## Writing an issue
 
@@ -76,7 +76,7 @@ gh issue edit 40 --add-sub-issue 14        # bring an existing issue into an epi
 gh issue edit 57 --add-blocked-by 41
 ```
 
-`--parent`, `--blocked-by` and the board's `--field`/`--value` flags need gh 2.97 or later, and the board needs `gh auth refresh -s project`. A label or milestone that doesn't exist makes the command fail, so create it first.
+`--parent`, `--blocked-by` and the board's `--field`/`--value` flags need gh 2.97 or later, and the board needs a sign-in with the `project` scope. If it is missing, `gh` says how to add it; the user does that. A label or milestone that doesn't exist makes the command fail, so create it first.
 
 ## Turning a plan into issues
 
