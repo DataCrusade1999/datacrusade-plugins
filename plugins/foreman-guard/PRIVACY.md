@@ -16,7 +16,7 @@ In any other repo it reads nothing beyond checking that the file isn't there.
 
 ## What it keeps
 
-An empty file in your computer's temp folder, named after the session, that stands for your yes to a release. The next message you type or the release itself removes it. Messages and commands are never saved.
+A small folder in your computer's temp folder, named after the session, that stands for your yes to a release. It holds an empty file and, once a merge uses your yes, the id that Claude Code gave that command. The next message you type or the release itself removes it. Messages and commands are never saved.
 
 ## Where it goes
 

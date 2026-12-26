@@ -17,7 +17,7 @@
 // The hook guards against a mistake, not against someone who wants to get past it: it can't see a script's contents
 // or a click in a browser. The branch rules on GitHub hold in every case, but can't know what the owner said.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, linkSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -262,10 +262,13 @@ function afterCreate(input, repo, rules) {
 function hook() {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const root = repoRoot(process.env.CLAUDE_PROJECT_DIR ?? input.cwd);
-  const file = join(tmpdir(), `foreman-guard-${String(input.session_id).replace(/[^\w-]/g, "")}`); // the owner's yes
-  const used = `${file}-used`; // the same file once a merge has used it, with the id of that call in it
+  const call = String(input.tool_use_id ?? "");
+  const dir = join(tmpdir(), `foreman-guard-${String(input.session_id).replace(/[^\w-]/g, "")}`);
+  const yes = join(dir, "yes"); // the owner's yes, an empty file
+  const used = join(dir, "used"); // there once a merge uses that yes, with the id of its call in it
+  const usedBy = (id) => existsSync(used) && readFileSync(used, "utf8") === id;
   const prompt = input.hook_event_name === "UserPromptSubmit";
-  const asked = prompt && (existsSync(file) || existsSync(used)); // then any message may take it back
+  const asked = prompt && existsSync(dir); // then any message may take it back
   const text = root && rulesText(root, JSON.stringify(input.tool_input ?? input.prompt ?? "") + input.tool_name, asked);
   if (!text) return;
   let rules, broken;
@@ -279,9 +282,11 @@ function hook() {
   const before = input.hook_event_name === "PreToolUse";
   if (prompt) {
     const wants = wantsRelease(String(input.prompt ?? ""), rules);
-    if (wants) writeFileSync(file, "");
-    if (wants !== null) rmSync(used, { force: true });
-    if (wants === false) rmSync(file, { force: true });
+    if (wants !== null) rmSync(dir, { recursive: true, force: true });
+    if (wants) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(yes, "");
+    }
     return;
   }
   if (/^(ScheduleWakeup|CronCreate)$/.test(input.tool_name)) {
@@ -322,24 +327,24 @@ function hook() {
   if (pr.baseRefName && !rules.release.includes(pr.baseRefName)) return;
   if (!before) {
     // A merge can go through and the command still fail, so the yes comes back only if the pull request is surely open.
-    if (input.hook_event_name !== "PostToolUseFailure" || pr.state !== "OPEN") return rmSync(used, { force: true });
-    try {
-      renameSync(used, file);
-    } catch {} // nothing was used, or another copy of this hook was faster
-    return;
+    if (!usedBy(call)) return;
+    if (input.hook_event_name === "PostToolUseFailure" && pr.state === "OPEN") return rmSync(used, { force: true });
+    rmSync(yes, { force: true }); // first, because a call that takes the yes looks for it once more
+    return rmSync(dir, { recursive: true, force: true });
   }
   if (it.deletes) return deny("This would delete the branch that the release comes from. Leave out --delete-branch.");
-  const call = String(input.tool_use_id ?? "");
-  const said = statSync(file, { throwIfNoEntry: false });
-  if (said && Date.now() - said.mtimeMs <= HOURS * 3600e3) {
+  const age = Date.now() - (statSync(yes, { throwIfNoEntry: false })?.mtimeMs ?? 0);
+  if (age <= HOURS * 3600e3) {
+    const mine = join(dir, String(process.pid));
     try {
-      writeFileSync(file, call, { flag: "r+" }); // fails if the file is gone by now, instead of making a new yes
-      renameSync(file, used); // taken now, so that a second merge in the same turn finds nothing
-      return utimesSync(used, said.atime, said.mtime); // if the merge fails, the two hours still count from the message
+      writeFileSync(mine, call);
+      linkSync(mine, used); // fails if it is there already, so of two calls at the same moment only one gets the yes (on Windows, both could rename one file)
+      if (existsSync(yes)) return;
     } catch {}
+    rmSync(mine, { force: true });
   }
   // A plugin and a project's settings may both run this for one call. The yes is for the call, not for the first of them.
-  if (call && existsSync(used) && readFileSync(used, "utf8").startsWith(call)) return;
+  if (call && usedBy(call)) return;
   deny('This would release to users, and the owner has not asked for a release in this session. Show them what would ship, then stop. They can answer "make a release", as a message of its own. Do not look for another way to do it.');
 }
 
