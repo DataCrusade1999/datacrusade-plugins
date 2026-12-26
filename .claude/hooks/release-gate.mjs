@@ -2,8 +2,9 @@
 // installed a plugin get it on their next update.
 //
 // UserPromptSubmit: remembers a message such as "make a release", for this session and for 2 hours.
-//   A message that says stop, wait or don't takes it back.
-// PreToolUse: blocks a command that would release, unless that message came.
+//   Any other message takes it back.
+// PreToolUse: blocks a command that would release, unless that message came. Also blocks scheduling such a
+//   message, because a scheduled one looks the same as one the owner typed.
 // PostToolUse, PostToolUseFailure: after a release went through, forgets it, so the next one needs a new yes.
 //
 // It guards against a mistake, not against someone who wants to get past it, and only in a session started in
@@ -17,31 +18,22 @@ import { fileURLToPath } from "node:url";
 const REPO = "datacrusade1999/datacrusade-plugins"; // lower case
 const HOURS = 2;
 
-// A sentence has to be the request and nothing else: "yes, make the 1.1.0 release now".
+// The whole message has to be the request: "yes, make the 1.1.0 release now". A list or a story that has these
+// words in it is not one.
 const VERSION = String.raw`v?\d+(?:\.\d+)+`;
 const PLUGIN = String.raw`[a-z0-9]+(?:-[a-z0-9]+)+`;
 const REQUEST = new RegExp(
-  String.raw`^(?:(?:ok|okay|yes|yep|sure|great|perfect|approved|please|now|and|then|go ahead|you can|let's)[ ,:]+)*` +
-    String.raw`(?:(?:make|cut|do|ship|publish|create|approve) (?:(?:a|the|this|that|another|new|next|${PLUGIN}|${VERSION}) )*release` +
+  String.raw`^(?:(?:ok|okay|yes|yep|sure|great|perfect|lgtm|looks good|approved|please|now|and|then|go ahead|you can|let's)[ ,:.!]+)*` +
+    String.raw`(?:(?:make|cut|do|ship|publish|create|approve|go ahead with) (?:(?:a|the|this|that|another|new|next|${PLUGIN}|${VERSION}) )*release` +
     String.raw`|release (?:it|this|that|now|${VERSION}|${PLUGIN}(?: ${VERSION})?)` +
     String.raw`|promote (?:dev|it|this) (?:in)?to main)` +
-    String.raw`(?:[ ,]+(?:now|please|today|(?:of |for )?(?:${PLUGIN}|${VERSION})))*$`,
+    String.raw`(?:[ ,]+(?:now|please|today|(?:of |for )?(?:${PLUGIN}|${VERSION})))*[ .!]*$`,
 );
-const HOLD = /\b(don'?t|do not|never|not|no|stop|wait|hold|cancel|unless|until|before|if|when|after|once|later|without)\b/;
 
-/** true: the owner asks for a release. false: they hold it. null: neither. */
+/** true: the owner asks for a release. false: they said something else. null: nobody typed this. */
 export function wantsRelease(prompt) {
-  // Messages from tasks and other sessions come the same way as typed ones, but nobody typed them.
   if (/<(task-notification|agent-message|cross-session-message|system-reminder)\b|\[SYSTEM NOTIFICATION/i.test(prompt)) return null;
-  const typed = prompt
-    .replace(/<pasted_content[\s\S]*?(<\/pasted_content[^>]*>|$)/gi, " ")
-    .replace(/```[\s\S]*?(```|$)|`[^`\n]*`/g, " … ")
-    .replace(/^\s*>.*$/gm, " ")
-    .replace(/’/g, "'")
-    .toLowerCase();
-  if (HOLD.test(typed)) return false;
-  const sentences = typed.match(/(?:[^.!?\n]|\.(?=\d))+[.!?]*/g) ?? [];
-  return sentences.some((s) => !s.includes("?") && REQUEST.test(s.replace(/[.!]+$/, "").trim().replace(/ +/g, " "))) || null;
+  return REQUEST.test(prompt.replace(/’/g, "'").replace(/[ \t]+/g, " ").trim().toLowerCase());
 }
 
 /** Splits a shell command into segments of words. Quoted text stays inside its word. */
@@ -73,16 +65,19 @@ const withoutHeredocs = (command) =>
 
 const MENTIONS = /\bpr\s+(?:\S+\s+)*?merge\b|pulls\/\S+\/merge|mergePullRequest|enablePullRequestAutoMerge|mergeBranch|\bpush\b.*\bmain\b|\brelease\s+create\b/;
 const READS = new Set(["grep", "rg", "echo", "printf", "cat", "sed", "awk", "head", "tail", "ls", "jq", "test", "[", "node", "npm"]);
-const VALUE_FLAGS = new Set(["-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit", "-B", "--base", "-X", "--method", "-f", "--raw-field", "--field", "-H", "--header", "-q", "--jq", "--input", "-C", "-c", "-o", "--push-option", "--title", "--notes", "--notes-file", "--target"]);
+// Flags that take the next word as their value. gh and git differ: -f is a field for one and "force" for the other.
+const GH_VALUES = new Set(["-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit", "-B", "--base", "-X", "--method", "-f", "--raw-field", "--field", "-H", "--header", "-q", "--jq", "--input", "--title", "--notes", "--notes-file", "--target"]);
+const GIT_VALUES = new Set(["-C", "-c", "-o", "--push-option", "--git-dir", "--work-tree"]);
 
-function parse(words) {
+function parse(words, values = GH_VALUES) {
   const flags = {};
   const names = [];
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     if (!w.startsWith("-")) names.push(w);
+    else if (values.has(w)) flags[w] = words[++i] ?? "";
+    else if (!w.startsWith("--") && values.has(w.slice(0, 2))) flags[w.slice(0, 2)] = w.slice(2).replace(/^=/, ""); // -XPUT
     else if (w.includes("=")) flags[w.slice(0, w.indexOf("="))] = w.slice(w.indexOf("=") + 1);
-    else if (VALUE_FLAGS.has(w)) flags[w] = words[++i] ?? "";
     else flags[w] = true;
   }
   return { flags, names };
@@ -113,7 +108,7 @@ function ghTargets(words) {
 }
 
 function gitTargets(words) {
-  const { flags, names } = parse(words);
+  const { flags, names } = parse(words, GIT_VALUES);
   if (names[0] !== "push") return [];
   const main = names.slice(2).some((ref) => /^(refs\/heads\/)?main$/.test(ref.replace(/^\+/, "").split(":").at(-1)));
   return main || flags["--all"] || flags["--mirror"] || flags["--branches"] ? [UNKNOWN] : [];
@@ -151,6 +146,8 @@ function look(pr) {
   }
 }
 
+const deny = (permissionDecisionReason) => console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason } }));
+
 function main() {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const file = join(tmpdir(), `datacrusade-plugins-release-${String(input.session_id).replace(/[^\w-]/g, "")}`);
@@ -158,6 +155,10 @@ function main() {
     const wants = wantsRelease(String(input.prompt ?? ""));
     if (wants) writeFileSync(file, "");
     if (wants === false) rmSync(file, { force: true });
+    return;
+  }
+  if (/^(ScheduleWakeup|CronCreate)$/.test(input.tool_name)) {
+    if (input.hook_event_name === "PreToolUse" && wantsRelease(String(input.tool_input?.prompt ?? ""))) deny("Only the owner asks for a release, by typing it. Do not schedule a message that does.");
     return;
   }
   const targets = releaseTargets(input.tool_name, input.tool_input ?? {});
@@ -170,13 +171,7 @@ function main() {
   }
   const age = Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0);
   if (age < HOURS * 3600e3) return;
-  console.log(JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: 'This would release to everyone who installed a plugin, and the owner has not asked for a release in this session. Show them what would ship, then stop. They can answer "make a release". Do not look for another way to do it. For a merge into dev, name the pull request by number.',
-    },
-  }));
+  deny('This would release to everyone who installed a plugin, and the owner has not asked for a release in this session. Show them what would ship, then stop. They can answer "make a release", as a message of its own. Do not look for another way to do it. For a merge into dev, name the pull request by number.');
 }
 
 // Both paths resolved, so that a clone opened through a link still runs this.

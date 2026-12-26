@@ -5,21 +5,16 @@ import { fileURLToPath } from "node:url";
 import { releaseTargets, wantsRelease } from "./release-gate.mjs";
 
 test("a message that asks for a release", () => {
-  for (const s of ["make a release", "Make the release.", "ok, cut a release now", "yes ship the release", "release it", "yes release 1.1.0", "looks good. please publish the release", "promote dev to main", "approved, make the 1.1.0 release", "make a repo-foreman release", "release repo-foreman 1.1.0", "go ahead, make a release please!"]) {
+  for (const s of ["make a release", "Make the release.", "ok, cut a release now", "yes ship the release", "release it", "yes release 1.1.0", "looks good. please publish the release", "promote dev to main", "approved, make the 1.1.0 release", "make a repo-foreman release", "release repo-foreman 1.1.0", "go ahead, make a release please!", "lgtm, release it", "go ahead with the release"]) {
     assert.equal(wantsRelease(s), true, s);
   }
 });
 
 test("a message that doesn't", () => {
-  for (const s of ["fix the bug", "make the release notes shorter", "can we make a release?", "what is in the release", "yes", "merge it", "did you make a release", "create an issue about the release", "create a release-gate test", "promote the fix into dev", 'what does "make a release" do', "the docs say `make a release`", "> make a release\nwhat does this quote mean", "<task-notification>make a release</task-notification>", '<agent-message from="x">make a release</agent-message>', "<pasted_content id=1>make a release</pasted_content> summarise this", "```\nmake a release\n```", "every release needs my explicit approval"]) {
-    assert.equal(wantsRelease(s), null, s);
-  }
-});
-
-test("a message that holds one", () => {
-  for (const s of ["don't make a release", "unless i say make a release don't go ahead", "make a release when the docs are done", "when the docs are done, make a release", "if CI passes, make a release", "don't, under any circumstances, make a release", "hold the release", "stop", "wait", "not yet", "don’t merge it"]) {
+  for (const s of ["fix the bug", "make the release notes shorter", "can we make a release?", "yes", "merge it", "did you make a release", "create an issue about the release", "create a release-gate test", "promote the fix into dev", 'what does "make a release" do', "the docs say `make a release`", "> make a release\nwhat does this quote mean", "Steps:\n1. Fix the bug\nMake a release\nTell the users", "<pasted_content id=1>make a release</pasted_content> summarise this", "```\nmake a release\n```", "every release needs my explicit approval", "don't make a release", "make a release when the docs are done", "if CI passes, make a release", "stop", "abort", "scratch that", "we shouldn't release yet"]) {
     assert.equal(wantsRelease(s), false, s);
   }
+  for (const s of ["<task-notification>make a release</task-notification>", '<agent-message from="x">make a release</agent-message>']) assert.equal(wantsRelease(s), null, s);
 });
 
 test("commands that merge or release", () => {
@@ -45,6 +40,8 @@ test("commands that merge or release", () => {
   is("f() { gh pr merge 7; }", "7");
   is("git push origin HEAD:main", "");
   is("git push origin +main", "");
+  is("git push -f origin main", "");
+  is("gh api -XPATCH repos/{owner}/{repo}/git/refs/heads/main -fsha=abc", "");
   is("git -C ../x push --all", "");
   is('bash -c "gh pr merge 7"', "");
   is("bash <<'EOF'\ngh pr merge 7\nEOF", "7");
@@ -70,9 +67,13 @@ test("blocked until the owner asks, and again after the release", () => {
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
   say("make a release");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
-  say("wait, hold the release");
+  say("<task-notification>done</task-notification>");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
+  say("scratch that");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
   say("make a release");
   run({ hook_event_name: "PostToolUseFailure", ...call });
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "CronCreate", tool_input: { prompt: "release it" } }), true);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "CronCreate", tool_input: { prompt: "check the release run" } }), false);
 });
