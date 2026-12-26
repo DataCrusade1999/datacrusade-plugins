@@ -32,7 +32,7 @@ No pull request merges without a review of its last commit, Dependabot's include
 ## Releases
 
 - **The owner approves every release, each time.** Before asking, open the pull request from `dev` into `main`, have it reviewed like any other, and show the plugins with their old and new versions, what changed for people, and what was put off. Earlier approvals don't count for the next release.
-- `.claude/hooks/release-gate.mjs` blocks a merge into `main` until the owner has typed something like "make a release" as a message of its own. Anything else they type takes that back, and one yes is good for one release, so merge in the same turn. Merges work in one form only: `gh pr merge <number> ...` as a command of its own. The hook only runs in sessions started in this repo, so in any other session keep the rule by hand. Never work around it, and change it only when the owner asks.
+- Foreman Guard, from `plugins/foreman-guard`, holds the rules in `.github/foreman.json`. On GitHub it is the `working rules` check on every pull request. In Claude Code it blocks a merge into `main` until the owner has typed something like "make a release" as a message of its own. Anything else they type takes that back, and one yes is good for one release, so merge in the same turn. Merges work in one form only: `gh pr merge <number> ...` as a command of its own. The hook only runs in sessions started in this repo, so in any other session keep the rule by hand. Never work around it, and change it only when the owner asks.
 - Everything short of a release can go ahead: a pull request into `dev` merges once the checks pass and its review is settled.
 - Each plugin has its own [semantic version](https://semver.org). `docs/publishing.md` says which number to raise.
 

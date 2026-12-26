@@ -39,10 +39,10 @@ jobs:
       - name: Check the plugin folders
         id: folders
         run: node scripts/check.mjs 2>&1 | tee "$LOGS/folders.txt"
-      - name: Test the release gate
+      - name: Test Foreman Guard
         id: gate
         if: always()
-        run: node --test --test-reporter=spec .claude/hooks/release-gate.test.mjs 2>&1 | tee "$LOGS/gate.txt"
+        run: node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee "$LOGS/gate.txt"
       - name: Pack what would be released
         id: pack
         if: always()

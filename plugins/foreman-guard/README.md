@@ -1,0 +1,77 @@
+![Foreman Guard: working rules that hold by themselves](images/banner.svg)
+
+# Foreman Guard
+
+You agreed that every change starts with an issue, and that nothing reaches users without your yes. Foreman Guard makes that hold. GitHub refuses the pull request that breaks a rule, and Claude is stopped before it releases something you didn't ask for.
+
+It works on its own, and is made to go with [Repo Foreman](https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/plugins/repo-foreman).
+
+[![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-FFC53D)](LICENSE)
+
+## Get it
+
+```
+/plugin marketplace add DataCrusade1999/datacrusade-plugins
+/plugin install foreman-guard@datacrusade-plugins
+```
+
+You also need Claude Code 2.1.295 or later, Node.js 20 or later, and the [GitHub CLI](https://cli.github.com), signed in. Install Node.js first: the plugin blocks what it can't check, so without it Claude can't run commands in any repo. On an older Claude Code, a stop that fails lets the command through.
+
+Then open your repo in Claude Code and say:
+
+> **Enforce our workflow: every pull request needs an issue, and nothing goes into main without my yes.**
+
+Claude shows you the rules first, and sets them up once you agree. **Until a repo has a rules file, the plugin does nothing there.**
+
+## Three layers, strongest first
+
+| | Layer | Stops | Can't |
+|---|---|---|---|
+| 1 | **Branch rules** on GitHub | Everyone, in every tool | Know whether you said yes. Private repos need a paid GitHub plan |
+| 2 | **A check** on every pull request | One without an issue, into the wrong branch, or with an issue that misses its labels or milestone | Stop someone who may change the branch rules or the workflow |
+| 3 | **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for, or a push straight to one | See a click in a browser, or what a script does |
+
+The third layer guards against mistakes. It isn't a lock, and it only works in sessions started in your repo with the plugin on.
+
+## How you give your yes
+
+Type it as a message of its own: **"make a release"**, "yes, release it" or "ship the 1.2.0 release". It counts for one release and for two hours. Anything else you type takes it back.
+
+## One file holds the rules
+
+`.github/foreman.json`:
+
+```json
+{
+  "collect": "dev",
+  "promotions": { "main": "dev" },
+  "release": ["main"],
+  "issue": "except-docs",
+  "docs": ["**/*.md"],
+  "issueNeeds": { "tldr": true, "labels": ["^p\\d$"], "milestone": true }
+}
+```
+
+In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. An issue needs a summary line, a priority and a milestone. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
+
+## What it runs and sends
+
+- **In every Claude Code session,** hooks start a small Node script: when you send a message, and before and after a command or a merge runs. In a repo without a rules file, the script ends right there.
+- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is an empty file in your computer's temp folder that stands for your yes.
+- It uses the GitHub CLI with your own sign-in to look up where a pull request goes, and what a new issue or pull request misses.
+- **On GitHub,** the check reads the pull request, its issue and the rules, with the read-only token of the run.
+- Set-up adds two files to your repo and, with your yes, changes its branch rules.
+- It has no server and no tracking.
+
+More in the [privacy policy](PRIVACY.md).
+
+## Turn it off
+
+Turn the plugin off in `/plugin`. To take it out of a repo, delete `.github/foreman.json` and the workflow, and remove `working rules` from the required checks.
+
+## Questions and problems
+
+Open an [issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues). For a security problem, use a [private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new).
+
+[MIT license](LICENSE)

@@ -1,0 +1,14 @@
+name: Foreman Guard
+description: Checks a pull request against the repo's working rules in .github/foreman.json
+inputs:
+  token:
+    description: Reads the pull request, its issue and the rules. Changes nothing.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
+      run: node "$GITHUB_ACTION_PATH/scripts/guard.mjs" check "$PULL_REQUEST"

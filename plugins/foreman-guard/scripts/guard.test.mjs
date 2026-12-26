@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { closes, issueProblems, openPush, pullRequestProblems, readRules, wantsRelease as wants, whatIsIt as what } from "./guard.mjs";
+
+const rules = {
+  collect: "dev",
+  promotions: { stage: "dev", main: "stage" },
+  release: ["main"],
+  names: ["repo-foreman"],
+  stacked: true,
+  issue: "except-docs",
+  docs: ["*.md", "docs/**"],
+  branch: "^[a-z]+/(?<issue>\\d+)-[a-z0-9-]+$",
+  issueNeeds: { tldr: true, labels: ["^p\\d$"], milestone: true, board: true },
+};
+const wantsRelease = (prompt) => wants(prompt, rules);
+const whatIsIt = (tool, input) => what(tool, input, rules);
+
+test("a message that asks for a release", () => {
+  for (const s of ["make a release", "Make the release.", "ok, cut a release now", "yes ship the release", "release it", "yes release 1.1.0", "looks good. please publish the release", "promote stage to main", "approved, make the 1.1.0 release", "make a repo-foreman release", "release repo-foreman 1.1.0", "go ahead, make a release please!", "lgtm, release it", "go ahead with the release", "<ide_opened_file>The user opened a.md</ide_opened_file>\nmake a release"]) {
+    assert.equal(wantsRelease(s), true, s);
+  }
+});
+
+test("a message that doesn't", () => {
+  for (const s of ["fix the bug", "make the release notes shorter", "can we make a release?", "yes", "merge it", "did you make a release", "create an issue about the release", "create a release-gate test", "promote the fix into dev", 'what does "make a release" do', "the docs say `make a release`", "> make a release\nwhat does this quote mean", "Steps:\n1. Fix the bug\nMake a release\nTell the users", "<pasted_content id=1>make a release</pasted_content> summarise this", "```\nmake a release\n```", "every release needs my explicit approval", "don't make a release", "do a release dry-run", "create a release pull-request", "release pre-check", "make a release when the docs are done", "if CI passes, make a release", "stop", "abort", "scratch that", "we shouldn't release yet"]) {
+    assert.equal(wantsRelease(s), false, s);
+  }
+  for (const s of ["<task-notification>make a release</task-notification>", '<agent-message from="x">make a release</agent-message>']) assert.equal(wantsRelease(s), null, s);
+});
+
+const bash = (command) => whatIsIt("Bash", { command });
+
+test("the one way to merge", () => {
+  assert.deepEqual(bash("gh pr merge 7 --squash"), { pr: "7", repo: undefined, deletes: false });
+  assert.deepEqual(bash("gh pr merge 7 --merge --match-head-commit 1a2b3c4d"), { pr: "7", repo: undefined, deletes: false });
+  assert.deepEqual(bash("gh pr merge 7 -R someone/else --squash"), { pr: "7", repo: "someone/else", deletes: false });
+  for (const r of ["-R github.com/a/b", "--repo=https://github.com/a/b"]) assert.deepEqual(bash(`gh pr merge 7 ${r} --squash`), { pr: "7", repo: "a/b", deletes: false });
+  assert.deepEqual(whatIsIt("mcp__github__merge_pull_request", { owner: "a", repo: "b", pullNumber: 7 }), { pr: "7", repo: "a/b" });
+});
+
+test("everything else that merges or releases is refused", () => {
+  for (const s of [
+    "gh pr merge", "gh pr merge --merge", "gh pr merge dev", "cd x && gh pr merge 7", "gh pr merge 7; echo", "gh pr merge 7\ngh pr merge 8", "gh pr merge $(gh pr list)",
+    'out="$(gh pr merge 7 --merge)"', "cat <<'EOF' | bash\ngh pr merge 7\nEOF", 'gh pr "merge" 7', "gh pr \\\n  merge 7", "timeout 60 gh pr merge 7", "$r = gh pr merge 7", "gh -R a/b pr merge 7",
+    'bash -c "gh pr merge 7"', "gh pr edit 7 --base main && gh pr merge 7", "gh api -X PUT 'repos/{owner}/{repo}/pulls/7/merge?merge_method=merge'", "gh api --hostname github.com -X PUT repos/a/b/pulls/7/merge",
+    "gh api repos/a/b/merges -f base=main", "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "gh release create x--v1.0.0", "gh release delete x", "gh release -R a/b create v1", "gh release --repo=a/b create v1", "gh release --repo a/b edit v1", "gh api repos/a/b/releases -f tag_name=x",
+    "gh api -XPATCH repos/a/b/git/refs/heads/main -fsha=abc", "git push origin main", "git push -f origin main", "git push origin HEAD:main", "git push origin +main", "git push origin dev:refs/heads/main", "git -C x push origin main", "git push --tags", "git push --follow-tags", "gh pr `\n merge 7", "git push origin `\n main", "gh pr merge 7 -R a/b -R c/d", "gh pr merge 7 -R x", "gh pr merge 7 -Ra/b", "gh pr merge 7 -sR a/b", "gh pr merge 7 --merge --auto", "gh pr merge 7 --admin --merge", "git push origin repo-foreman--v9.9.9",
+  ]) assert.deepEqual(bash(s), {}, s);
+});
+
+test("the rest is left alone", () => {
+  for (const s of [
+    "git push", "git push origin feat/1-x", "git push -u origin fix/main-menu", "git merge origin/dev", "git log origin/main..origin/dev", "gh pr view 7", "gh pr create --base dev --title 'x'", "gh release list", "gh release view x", "gh release download x",
+    "gh api repos/a/b/releases", "gh api repos/a/b/git/refs/heads/main", "gh pr checks 7", "node scripts/release.mjs pack", "gh issue create --title 'Release notes'", "git push origin dev", "cat .claude/skills/merge-pr/SKILL.md", "git diff -- src/merge.js", "grep -rn createRef src", "gh release --repo a/b view create-notes",
+  ]) assert.equal(bash(s), null, s);
+});
+
+test("files written through a connected tool", () => {
+  const file = (branch) => whatIsIt("mcp__github__push_files", { owner: "a", repo: "b", branch });
+  assert.deepEqual(file("main"), { file: true, repo: "a/b" });
+  assert.deepEqual(file(undefined), { file: true, repo: "a/b" });
+  assert.equal(file("feat/1-x"), null);
+});
+
+test("a push that doesn't say which branch", () => {
+  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail"]) assert.equal(openPush(s), true, s);
+  for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push"]) assert.equal(openPush(s), false, s);
+});
+
+const pr = (o) => pullRequestProblems({ baseRefName: "dev", headRefName: "fix/12-x", isCrossRepository: false, author: {}, body: "Closes #12", files: [{ path: "src/a.js" }], changedFiles: o.files?.length ?? 1, ...o }, ["feat/3-y"], rules, "a/b");
+
+test("pull requests that keep to the rules", () => {
+  for (const o of [
+    {}, { baseRefName: "feat/3-y" }, { baseRefName: "stage", headRefName: "dev", body: "" }, { baseRefName: "main", headRefName: "stage", body: "" }, { author: { is_bot: true, login: "app/dependabot" }, body: "", headRefName: "dependabot/npm/x" },
+    { body: "", headRefName: "typo", files: [{ path: "README.md" }, { path: "docs/a/b.png" }] }, { isCrossRepository: true, headRefName: "patch-1" }, { body: "Closes #1, fixes #12" }, { body: "Closes a/b#12" }, { body: "Closes https://github.com/A/b/issues/12" },
+  ]) assert.deepEqual(pr(o), [], JSON.stringify(o));
+});
+
+test("pull requests that don't", () => {
+  for (const [o, words] of [
+    [{ baseRefName: "main" }, /Only `stage` goes into `main`/], [{ baseRefName: "main", headRefName: "stage", isCrossRepository: true }, /Only `stage`/], [{ baseRefName: "feat/9-gone" }, /Change the base to `dev`/],
+    [{ author: { is_bot: true, login: "app/some-agent" }, body: "" }, /closes no issue/], [{ author: { is_bot: true, login: "app/dependabot" }, body: "", baseRefName: "main" }, /Only `stage`/],
+    [{ body: "", files: [{ path: "README.md" }], changedFiles: 150 }, /closes no issue/],
+    [{ body: "" }, /closes no issue/], [{ body: "Closes other/repo#12" }, /closes no issue/], [{ body: "<!-- Closes #12 -->" }, /closes no issue/], [{ body: "`Closes #12`" }, /closes no issue/], [{ body: "", files: [{ path: "README.md" }, { path: "src/a.md" }] }, /closes no issue/],
+    [{ headRefName: "patch-1" }, /naming rule/], [{ body: "Closes #13" }, /belongs to #12/],
+  ]) {
+    const found = pr(o);
+    assert.equal(found.length, 1, JSON.stringify([o, found]));
+    assert.match(found[0], words);
+  }
+});
+
+test("rules", () => {
+  assert.deepEqual(readRules('{"collect":"main"}'), { collect: "main", promotions: {}, release: [], issue: "always" });
+  for (const [text, words] of [["{", /valid JSON/], ["{}", /"collect"/], ['{"collect":"dev","release":"main"}', /"release"/], ['{"collect":"dev","issue":"sometimes"}', /"issue"/]]) assert.throws(() => readRules(text), words);
+  const none = readRules('{"collect":"main"}');
+  assert.equal(what("Bash", { command: "git push -u origin feat/1-x && gh pr create --base dev | tail" }, none), null);
+  assert.equal(wants("make a release", none), true);
+});
+
+test("issues", () => {
+  const good = { body: "> **TL;DR:** x", labels: [{ name: "p1" }], milestone: { title: "m" }, projectItems: [{}] };
+  assert.deepEqual(issueProblems(good, rules), []);
+  assert.equal(issueProblems({ body: "", labels: [], milestone: null, projectItems: [] }, rules).length, 4);
+  assert.equal(issueProblems({ ...good, projectItems: undefined }, rules, { board: false }).length, 0);
+  assert.deepEqual(issueProblems({ body: "", labels: [] }, { ...rules, issueNeeds: undefined }), []);
+  assert.deepEqual(closes("Closes: #1 and resolves #2, see #3"), ["1", "2"]);
+});
+
+test("blocked until the owner asks, and again after the release", () => {
+  const session_id = `test-${process.pid}`;
+  const root = mkdtempSync(join(tmpdir(), "guard-"));
+  const run = (o) => {
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL("guard.mjs", import.meta.url))], { env: { ...process.env, CLAUDE_PROJECT_DIR: root }, input: JSON.stringify({ session_id, ...o }), encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.includes('"deny"');
+  };
+  const call = { tool_name: "Bash", tool_input: { command: "gh pr merge 999999999 --merge" } }; // can't be looked up, so it counts as a release
+  const say = (prompt) => run({ hook_event_name: "UserPromptSubmit", prompt });
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false, "a repo without rules is left alone");
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github/foreman.json"), JSON.stringify(rules));
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false);
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  say("make a release");
+  say("<task-notification>done</task-notification>");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true, "a second merge in the same turn");
+  say("make a release");
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "gh pr merge 999999999 --merge --delete-branch" } }), true);
+  say("scratch that");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  say("make a release");
+  run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "gh pr comment 7 --body 'gh pr merge'" } });
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), false);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "echo; gh pr merge 7 --merge" } }), true); // a yes opens the one door only
+  run({ hook_event_name: "PostToolUse", ...call });
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "CronCreate", tool_input: { prompt: "release it" } }), true);
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "CronCreate", tool_input: { prompt: "check the release run" } }), false);
+  say("make a release");
+  run({ hook_event_name: "PreToolUse", ...call });
+  run({ hook_event_name: "PostToolUseFailure", ...call });
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true, "a failed merge may have gone through");
+  spawnSync("git", ["init", "-q", "-b", "main", root]);
+  const push = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "git push" }, cwd: root };
+  assert.equal(run(push), true, "a bare push on main");
+  spawnSync("git", ["-C", root, "symbolic-ref", "HEAD", "refs/heads/dev"]);
+  assert.equal(run(push), false);
+  assert.equal(run({ ...push, tool_input: { command: "git checkout main && git merge dev && git push" } }), true);
+  assert.equal(run({ ...push, tool_input: { command: "cd x && git push origin feat/1-x" } }), false);
+  // From a folder further down, and with a branch checked out that has no rules file.
+  const deep = join(root, "src/deep");
+  mkdirSync(deep, { recursive: true });
+  const git = (...args) => spawnSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args]);
+  git("add", ".");
+  git("commit", "-qm", "x");
+  git("update-ref", "refs/remotes/origin/dev", "HEAD");
+  const from = (dir) => spawnSync(process.execPath, [fileURLToPath(new URL("guard.mjs", import.meta.url))], { env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, input: JSON.stringify({ session_id, hook_event_name: "PreToolUse", ...call }), encoding: "utf8" }).stdout.includes('"deny"');
+  assert.equal(from(deep), true, "from a subfolder");
+  rmSync(join(root, ".github/foreman.json"));
+  assert.equal(from(deep), true, "rules from the fetched dev");
+  writeFileSync(join(root, ".github/foreman.json"), "{");
+  assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false, "broken rules don't stop other work");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  rmSync(root, { recursive: true });
+});

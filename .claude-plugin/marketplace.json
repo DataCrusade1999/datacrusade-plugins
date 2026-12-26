@@ -11,6 +11,12 @@
       "source": "./plugins/repo-foreman",
       "description": "Runs your GitHub project from loose plan to merged pull request",
       "category": "productivity"
+    },
+    {
+      "name": "foreman-guard",
+      "source": "./plugins/foreman-guard",
+      "description": "Makes a repo's working rules hold: no release without the owner's word, no pull request without an issue",
+      "category": "productivity"
     }
   ]
 }

@@ -9,6 +9,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const REFUSED = /\$[A-Za-z_{(]|\b(CLAUDE|AGENTS|GEMINI)\.md\b|\.mcp\.json|settings(\.local)?\.json|\bgh auth\b|\/plugin (install|marketplace)|\b(npm|npx|pnpm|yarn|pipx?|uvx|brew|curl|wget) |\b(Pre|Post)ToolUse|\bSession(Start|End)\b|\bUserPromptSubmit\b|--(allowedTools|dangerously[\w-]+)|&#?\w+;/;
+const HUB_ONLY = new Set(["foreman-guard"]); // not meant for the directory: it needs hooks and set-up steps
 const problems = [];
 const fail = (who, what) => problems.push(`${who}: ${what}`);
 
@@ -42,7 +43,7 @@ for (const name of folders) {
   if (words.length < 40) fail(name, `README.md has ${words.length} words outside code, needs 40`);
 
   // Words that Anthropic's directory refuses in a plugin's text. Its own check runs only after a submission.
-  for (const file of git("ls-files", dir).split("\n").filter((f) => /\.(md|json|ya?ml|txt)$/.test(f))) {
+  if (!HUB_ONLY.has(name)) for (const file of git("ls-files", dir).split("\n").filter((f) => /\.(md|json|ya?ml|txt)$/.test(f))) {
     readFileSync(file, "utf8").split("\n").forEach((line, i) => {
       const word = line.match(REFUSED)?.[0];
       if (word) fail(name, `${file.slice(dir.length + 1)}:${i + 1} has "${word.trim()}", which Anthropic's directory refuses. See docs/publishing.md.`);

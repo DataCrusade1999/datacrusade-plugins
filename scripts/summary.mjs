@@ -13,7 +13,7 @@ const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "--
 
 const CHECKS = {
   folders: ["Plugin folders", "Names, versions, licenses and links are right, and a changed plugin has a new version", "`node scripts/check.mjs`"],
-  gate: ["Release gate", "Claude can't release without the owner's word", "`node --test .claude/hooks/release-gate.test.mjs`"],
+  gate: ["Foreman Guard", "The hook and the pull request check do what they should", "`node --test plugins/foreman-guard/scripts/guard.test.mjs`"],
   pack: ["Release archives", "Each new version can be packed", "`node scripts/release.mjs pack`"],
   market: ["Marketplace", "Claude Code can read the plugin list", "`claude plugin validate . --strict`"],
   directory: ["Anthropic's directory", "Each plugin passes the directory's own checks", "See the log of this step"],
