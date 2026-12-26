@@ -35,9 +35,14 @@ Then open `/plugin` and look under **Discover**, or install one by name:
 
 To get updates by themselves, open `/plugin`, go to **Marketplaces**, choose this one and turn on auto-update.
 
-## For maintainers
+## Help and security
 
-How to add, release and submit a plugin: [docs/publishing.md](docs/publishing.md).
+- **Something is broken:** [open an issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues/new/choose).
+- **Questions and ideas:** [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions).
+- **Security problems:** [report them privately](SECURITY.md).
+- **Anything else:** [access@ashutosh-pandey.com](mailto:access@ashutosh-pandey.com).
+
+How a change ships: [CONTRIBUTING.md](CONTRIBUTING.md). How to add and publish a plugin: [docs/publishing.md](docs/publishing.md).
 
 ## License
 

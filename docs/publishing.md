@@ -34,27 +34,35 @@ claude plugin validate plugins/<name> --strict
 claude --plugin-dir plugins/<name>
 ```
 
-## 3. Merge to `main`
+## 3. Merge into `dev`, then promote to `main`
 
-A pull request runs all the checks, including Claude Code's checks for Anthropic's directory. Once it is merged:
+`main` is what people install, and what Anthropic's directory reads. Both use the default branch, so `main` has to stay the default.
 
-1. The workflow tags the version (`<name>--v1.0.0`) and creates a GitHub release.
-2. People who added this marketplace can install or update it.
-3. If the plugin is in Anthropic's directory, the directory picks up the new version and checks it.
+1. Open a pull request into `dev`. The checks run, including Claude Code's checks for Anthropic's directory.
+2. Try `dev` as people would get it, in a throwaway config folder:
 
-**Raise `version` in `plugin.json` with every change to a plugin.** Without a new number, people keep the old copy. The checks fail if you forget.
+   ```bash
+   export CLAUDE_CONFIG_DIR="$(mktemp -d)"
+   claude plugin marketplace add DataCrusade1999/datacrusade-plugins#dev
+   claude plugin install <name>@datacrusade-plugins
+   ```
+
+3. Open a pull request from `dev` into `main`, and merge it with a merge commit.
+
+Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there.
+
+**Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget.
 
 ## 4. Submit it to Anthropic's directory, once per plugin
 
 The first submission is made by hand on the website. You need a paid Claude plan, and a GitHub account connected to claude.ai that can push to this repo.
 
 1. Open [claude.ai/directory/manage](https://claude.ai/directory/manage) and choose **Submit new**, then **Plugin bundle**.
-2. **Repository:** `DataCrusade1999/datacrusade-plugins`. **Plugin path:** `plugins/<name>`. Leave the branch empty. Select **Validate**.
-3. Answer the questions about data, and read and confirm the acknowledgements.
-4. For updates, choose **GitHub push webhook** and, if you want them to go live without a click, **Auto-publish passing versions**.
-5. Submit it for review.
+2. **Repository:** `DataCrusade1999/datacrusade-plugins`. Open **Plugin in a subfolder** and enter `plugins/<name>`. Leave the branch empty. Select **Validate**.
+3. Check the listing, answer the questions about data, and read and confirm the four statements. They have to be true for this plugin.
+4. Submit it, and follow it on the same page.
 
-After that, a merge to `main` with a new version is enough.
+The directory looks for new commits on `main` about every 6 hours. Once a plugin is live, connecting the Claude GitHub App on its page cuts that to minutes. A new version may still wait for a reviewer.
 
 The rules in full: [submitting](https://claude.com/docs/plugins/submit) and the [checklist](https://claude.com/docs/plugins/pre-submission-checklist).
 

@@ -1,5 +1,7 @@
 # Checks every plugin, then releases each new version that reaches main.
 # Anthropic's directory reads main by itself, so nothing is uploaded from here.
+# The names of the first three jobs are required checks in the branch rulesets:
+# rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
 on:
@@ -15,25 +17,23 @@ concurrency:
 
 jobs:
   check:
+    name: plugins (check, validate)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # check.mjs compares with the release tags
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Check the plugin folders
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          # The first push to a branch has no earlier commit to compare with.
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=""
-          node scripts/check.mjs $BASE
+        run: node scripts/check.mjs
       - name: Install Claude Code
-        run: npm install --global @anthropic-ai/claude-code@2.1.358
+        run: |
+          npm ci --prefix .github/validator --no-audit --no-fund
+          echo "$PWD/.github/validator/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Validate the marketplace
         run: claude plugin validate . --strict
       - name: Validate each plugin for Anthropic's directory
@@ -45,6 +45,36 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  # main only takes dev. Skipped, which counts as passing, on pull requests into dev.
+  promotion-guard:
+    name: promotion guard
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Pull requests into main must come from dev
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REF" != dev ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Only this repository's dev branch can go into main (got $HEAD_REPO:$HEAD_REF). Change the base to dev."
+            exit 1
+          fi
 
   release:
     needs: check
@@ -75,7 +105,7 @@ jobs:
             {
               echo "Changes in \`$dir\`:"
               echo
-              git log --no-merges --format='- %s (%h)' ${last:+"$last.."}HEAD -- "$dir"
+              git log --no-merges --full-history --format='- %s (%h)' ${last:+"$last.."}HEAD -- "$dir"
               echo
               echo "Update with \`claude plugin update $name@datacrusade-plugins\`."
             } > "$RUNNER_TEMP/notes.md"
