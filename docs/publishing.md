@@ -10,6 +10,7 @@ plugins/<name>/
 ├── .claude-plugin/icon.png      square PNG, 512 to 2048 px, under 2 MB
 ├── README.md                    becomes the listing in Anthropic's directory
 ├── LICENSE
+├── PRIVACY.md                  what it reads, sends and keeps; set as privacyPolicyUrl in plugin.json
 ├── skills/<skill>/SKILL.md      for a skill
 └── .mcp.json                    for an MCP server
 ```

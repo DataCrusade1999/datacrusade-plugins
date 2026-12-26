@@ -1,7 +1,7 @@
 {
   "name": "repo-foreman",
   "displayName": "Repo Foreman",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Runs your GitHub project from loose plan to merged pull request: writes clear issues, builds epics, links what blocks what, picks what to do next, tidies the backlog and sorts review comments.",
   "author": {
     "name": "Ashutosh Pandey",
@@ -9,6 +9,7 @@
   },
   "homepage": "https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/plugins/repo-foreman",
   "repository": "https://github.com/DataCrusade1999/datacrusade-plugins",
+  "privacyPolicyUrl": "https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/plugins/repo-foreman/PRIVACY.md",
   "license": "MIT",
   "keywords": ["github", "issues", "epics", "milestones", "roadmap", "project-management", "backlog", "code-review"]
 }

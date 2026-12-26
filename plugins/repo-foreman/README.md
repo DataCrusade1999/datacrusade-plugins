@@ -112,6 +112,8 @@ flowchart LR
 - It asks before it creates a batch of issues or changes your repo's set-up. It merges only if you or your repo's rules allow it.
 - It has no server, no tracking and no background process. The plugin is text files that Claude reads.
 
+More in the [privacy policy](PRIVACY.md).
+
 ## Questions and problems
 
 Open an [issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues). For a security problem, use a [private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new).
