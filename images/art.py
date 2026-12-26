@@ -203,14 +203,14 @@ WRENCH = '<path d="M78 14a28 28 0 0 0-26 38L18 86a11 11 0 0 0 16 16l34-34a28 28 
 ASK = '<path d="M22 18h76a8 8 0 0 1 8 8v50a8 8 0 0 1-8 8H60L38 104V84H22a8 8 0 0 1-8-8V26a8 8 0 0 1 8-8z"/><path d="M48 42q2-11 13-11t12 11q0 7-12 13v5M61 71h.1" fill="none" stroke-linecap="round" stroke-width="8"/>'
 BULB = '<path d="M60 10a34 34 0 0 0-20 61q5 4 5 11h30q0-7 5-11A34 34 0 0 0 60 10z"/><path d="M47 94h26M52 106h16" fill="none" stroke-linecap="round" stroke-width="8"/>'
 PAGES = [
-    ("recipes", "Recipes", "Words that work, ready to copy", CARD),
-    ("troubleshooting", "Troubleshooting", "What you see, why, and what to do", WRENCH),
-    ("faq", "FAQ", "Quick questions, short answers", ASK),
-    ("plugin-ideas", "Plugin ideas", "What may come, and how to suggest one", BULB),
+    ("recipes", "Recipes", "Words that work, ready to copy", CARD, "A card with lines of text, in blue with a pink shadow."),
+    ("troubleshooting", "Troubleshooting", "What you see, why, and what to do", WRENCH, "A wrench, in blue with a pink shadow."),
+    ("faq", "FAQ", "Quick questions, short answers", ASK, "A speech bubble with a question mark, in blue with a pink shadow."),
+    ("plugin-ideas", "Plugin ideas", "What may come, and how to suggest one", BULB, "A light bulb, in blue with a pink shadow."),
 ]
-for file, title, line, shape in PAGES:
-    write(f"wiki/images/{file}.svg", 1280, 220, title, line, ground(1280, 220), icon(shape, 1080, 44, 1.15, BLUE, NAVY, PINK), name(title, 56, 124, 86), text(line, 60, 176, 28, DEEP))
-    write(f"wiki/images/tile-{file}.svg", 620, 220, title, line, ground(620, 220), icon(shape, 28, 34, 0.9, BLUE, NAVY, PINK), name(title, 158, 104, 58), text(line, 32, 184, 25))
+for file, title, line, shape, shows in PAGES:
+    write(f"wiki/images/{file}.svg", 1280, 220, f"{title}: {line[0].lower()}{line[1:]}", shows, ground(1280, 220), icon(shape, 1080, 44, 1.15, BLUE, NAVY, PINK), name(title, 56, 124, 86), text(line, 60, 176, 28, DEEP))
+    write(f"wiki/images/tile-{file}.svg", 620, 220, f"{title}: {line[0].lower()}{line[1:]}", shows, ground(620, 220), icon(shape, 28, 34, 0.9, BLUE, NAVY, PINK), name(title, 158, 104, 58), text(line, 32, 184, 25))
 
 
 def tile(x, y, ink, shape):

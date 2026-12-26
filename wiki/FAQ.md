@@ -25,7 +25,7 @@ No. Repo Foreman does the work. Foreman Guard makes the rules hold. Each works w
 It stops mistakes, not intent. The branch rules on GitHub are the part that holds for everyone.
 
 ### What is the preview channel?
-The `dev` branch, with what comes next. It may not work properly, and there is no promise of support. [How to use it](https://github.com/DataCrusade1999/datacrusade-plugins/blob/dev/docs/preview.md).
+The `dev` branch, with what comes next. It may not work properly, and there is no promise of support. [How to use it](https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/docs/preview.md).
 
 ### Can I add a plugin of my own?
 Not at the moment: only the maintainer changes the code. [Ideas](https://github.com/DataCrusade1999/datacrusade-plugins/discussions/categories/ideas) are very welcome.

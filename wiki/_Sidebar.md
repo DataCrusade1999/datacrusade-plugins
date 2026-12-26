@@ -8,6 +8,6 @@
 
 **Elsewhere**
 - [The hub](https://github.com/DataCrusade1999/datacrusade-plugins)
-- [Guides](https://github.com/DataCrusade1999/datacrusade-plugins/tree/dev/docs)
+- [Guides](https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/docs)
 - [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions)
 - [Releases](https://github.com/DataCrusade1999/datacrusade-plugins/releases)

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Makes the wiki at $WIKI the same as the folder wiki/, in one commit, and says what changed.
+# Makes the wiki at $WIKI the same as the folder wiki/, in one commit, and says what changed. $PAGES is its address for people.
 set -euo pipefail
+: "${WIKI:?}" "${PAGES:?}"
 from=$PWD
 sha=$(git rev-parse HEAD)
 copy=$(mktemp -d)
 summary=${GITHUB_STEP_SUMMARY:-/dev/stdout}
+trap '[ $? = 0 ] || printf "## ❌ The wiki was not published\n\nIt still shows the old pages. The log of this step says why. Fix that, then run this workflow again from the Actions tab.\n" >> "$summary"' EXIT
 
 [ -f wiki/Home.md ] || { echo "wiki/Home.md is missing, so nothing is published." >&2; exit 1; }
 git clone --quiet --depth 1 "$WIKI" "$copy"

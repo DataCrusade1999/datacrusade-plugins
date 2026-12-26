@@ -1,6 +1,6 @@
 ![The datacrusade-plugins wiki: recipes, fixes and answers from using the plugins](https://raw.githubusercontent.com/wiki/DataCrusade1999/datacrusade-plugins/images/home.svg)
 
-The [guides](https://github.com/DataCrusade1999/datacrusade-plugins/tree/dev/docs) explain each plugin from the start. This wiki is for what comes after.
+The [guides](https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/docs) explain each plugin from the start. This wiki is for what comes after.
 
 <table>
 <tr><td width="50%"><a href="https://github.com/DataCrusade1999/datacrusade-plugins/wiki/Recipes"><img width="430" src="https://raw.githubusercontent.com/wiki/DataCrusade1999/datacrusade-plugins/images/tile-recipes.svg" alt="Recipes: words that work, ready to copy"></a></td><td width="50%"><a href="https://github.com/DataCrusade1999/datacrusade-plugins/wiki/Troubleshooting"><img width="430" src="https://raw.githubusercontent.com/wiki/DataCrusade1999/datacrusade-plugins/images/tile-troubleshooting.svg" alt="Troubleshooting: what you see, why, and what to do"></a></td></tr>

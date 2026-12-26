@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" role="img" aria-labelledby="t d">
-  <title id="t">Plugin ideas</title>
-  <desc id="d">What may come, and how to suggest one</desc>
+  <title id="t">Plugin ideas: what may come, and how to suggest one</title>
+  <desc id="d">A light bulb, in blue with a pink shadow.</desc>
   <defs>
     <pattern id="paper-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#F1F2EE"/></pattern>
     <pattern id="blue-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#0078BF"/></pattern>

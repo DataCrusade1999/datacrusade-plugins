@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" role="img" aria-labelledby="t d">
-  <title id="t">Recipes</title>
-  <desc id="d">Words that work, ready to copy</desc>
+  <title id="t">Recipes: words that work, ready to copy</title>
+  <desc id="d">A card with lines of text, in blue with a pink shadow.</desc>
   <defs>
     <pattern id="paper-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#F1F2EE"/></pattern>
     <pattern id="blue-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#0078BF"/></pattern>
