@@ -44,21 +44,6 @@
           }
         ]
       }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "^(Bash|PowerShell|Monitor|mcp__.*merge_pull_request)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/release-gate.mjs"
-            ],
-            "timeout": 30
-          }
-        ]
-      }
     ]
   }
 }
