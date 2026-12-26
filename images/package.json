@@ -1,0 +1,9 @@
+{
+  "name": "images",
+  "private": true,
+  "description": "Pins the fonts that art.py draws with",
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.0",
+    "@fontsource-variable/grenze-gotisch": "6.0.0"
+  }
+}

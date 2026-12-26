@@ -1,0 +1,45 @@
+# Tests what ships on Windows and macOS. Not a required check, and a workflow of its own, so that neither a merge
+# nor a release waits for it: Linux decides. A failure here still gets fixed before a release.
+name: Other systems
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: other-systems-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: works on ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Windows, runner: windows-2025 }
+          - { system: macOS, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20 # the oldest that Foreman Guard supports
+      - name: Test Foreman Guard
+        shell: bash
+        run: |
+          if node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee guard.txt; then
+            printf '## ✅ Foreman Guard works on %s\n\n%s tests passed.\n' "$SYSTEM" "$(sed -n 's/^. pass //p' guard.txt)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ Foreman Guard fails on %s\n\n~~~~text\n' "$SYSTEM"; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

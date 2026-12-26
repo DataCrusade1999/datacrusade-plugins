@@ -5,7 +5,7 @@
   "names": ["repo-foreman", "foreman-guard"],
   "stacked": true,
   "issue": "except-docs",
-  "docs": ["README.md", "CONTRIBUTING.md", "SECURITY.md", "docs/**/*.md", "wiki/*.md"],
+  "docs": ["README.md", "CONTRIBUTING.md", "SECURITY.md", "ACCESSIBILITY.md", "CODE_OF_CONDUCT.md", "docs/**/*.md", "wiki/*.md"],
   "branch": "^[a-z]+/(?<issue>\\d+)-[a-z0-9.-]+$",
   "issueNeeds": {
     "tldr": true,
