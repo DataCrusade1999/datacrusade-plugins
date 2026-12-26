@@ -1,0 +1,24 @@
+# Contributing
+
+Thanks for wanting to help. One person maintains this repo, so ideas and reports are welcome from everyone, while pull requests come from the maintainer.
+
+| You have | Go to |
+|---|---|
+| A bug | [Open an issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues/new/choose) with steps to reproduce |
+| A clear request | [Open an issue](https://github.com/DataCrusade1999/datacrusade-plugins/issues/new/choose) that starts from the problem |
+| A question | [Ask in Q&A](https://github.com/DataCrusade1999/datacrusade-plugins/discussions/new?category=q-a) |
+| An early idea | [Talk it over in Ideas](https://github.com/DataCrusade1999/datacrusade-plugins/discussions/new?category=ideas) |
+| A security problem | [Report it privately](SECURITY.md) |
+
+For anything else, write to [access@ashutosh-pandey.com](mailto:access@ashutosh-pandey.com).
+
+Be kind and specific. Criticise the work, not the person.
+
+## How a change ships
+
+1. **Issue.** It says what is wrong or missing, and how we know it is done.
+2. **Branch** off `dev`, named `<type>/<issue>-<slug>`, such as `fix/12-label-colours`.
+3. **Pull request into `dev`** with `Closes #12`. It is squashed, so its title becomes the commit.
+4. **Promotion:** a pull request from `dev` into `main`, merged with a merge commit. That is the release, and it closes the issues.
+
+The steps for adding, testing and submitting a plugin are in [docs/publishing.md](docs/publishing.md).

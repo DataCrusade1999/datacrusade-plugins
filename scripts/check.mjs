@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 // Checks every plugin folder against the rules in docs/publishing.md.
-// Usage: node scripts/check.mjs [base-commit]
-//   With a base commit it also fails when a plugin changed without a new version:
-//   people who installed the old version would never get the change.
+// Usage: node scripts/check.mjs
+//   It also fails when a plugin differs from the release that has its version number:
+//   people who installed that version would never get the change. Needs the release tags.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
-const base = process.argv[2];
-const git = (...a) => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const problems = [];
 const fail = (who, what) => problems.push(`${who}: ${what}`);
@@ -40,14 +39,9 @@ for (const name of folders) {
   else if (entry.source !== `./${dir}`) fail(name, `marketplace.json source must be "./${dir}"`);
   if (!hubReadme.includes(`(${dir})`)) fail(name, "not linked in the main README.md");
 
-  if (base && git("diff", "--name-only", base, "HEAD", "--", dir)) {
-    let old;
-    try {
-      old = JSON.parse(git("show", `${base}:${manifest}`)).version;
-    } catch {
-      old = undefined; // a new plugin
-    }
-    if (old === plugin.version) fail(name, `files changed but the version is still ${old}`);
+  const tag = `${name}--v${plugin.version}`;
+  if (git("tag", "--list", tag) && git("diff", "--name-only", tag, "--", dir)) {
+    fail(name, `version ${plugin.version} is already released, and files changed since then. Raise the version.`);
   }
 }
 for (const p of market.plugins) {

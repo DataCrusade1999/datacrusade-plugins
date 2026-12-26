@@ -1,6 +1,19 @@
 version: 2
+
+# Updates go to dev, like all work. Security updates ignore target-branch and open against main,
+# where the promotion guard refuses them: change the PR's base to dev, then merge it.
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+  # Claude Code itself, which validates the plugins in CI.
+  - package-ecosystem: npm
+    directory: /.github/validator
+    target-branch: dev
     schedule:
       interval: monthly
