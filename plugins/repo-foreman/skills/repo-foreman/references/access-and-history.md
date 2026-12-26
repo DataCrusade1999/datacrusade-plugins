@@ -127,7 +127,12 @@ gh api -X PATCH "repos/{owner}/{repo}" -F allow_squash_merge=true -F allow_merge
 
 ### Branches after the merge
 
-The answer to question 4 sets one switch on GitHub, which works on later merges only: `gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true`, or `false` if branches stay.
+The answer to question 4 sets one switch on GitHub, which works on later merges only. **It also deletes `dev` after a promotion, unless a branch rule forbids that.** So before you turn it on, check that every long-lived branch besides the default one has a rule against deletion, and add it if not. Like every setting, both go into the table in section 5 and wait for a yes.
+
+```bash
+gh api "repos/{owner}/{repo}/rules/branches/dev" --jq 'any(.[]; .type=="deletion")'   # has to say true
+gh api -X PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true                 # false if branches stay
+```
 
 If local copies go too, delete each one after its merge. First make sure that nothing gets lost:
 
