@@ -22,7 +22,13 @@ for (const name of folders) {
     fail(name, "no .claude-plugin/plugin.json");
     continue;
   }
-  const plugin = json(manifest);
+  let plugin;
+  try {
+    plugin = json(manifest);
+  } catch (error) {
+    fail(name, `plugin.json isn't valid JSON: ${error.message}`);
+    continue;
+  }
   if (plugin.name !== name) fail(name, `plugin.json says "${plugin.name}", but the folder is "${name}"`);
   if (!/^\d+\.\d+\.\d+$/.test(plugin.version ?? "")) fail(name, "version must look like 1.2.3");
   if (!plugin.description) fail(name, "no description");
@@ -31,7 +37,7 @@ for (const name of folders) {
 
   // The directory shows this README as the listing and wants 40 words outside code blocks.
   const readme = existsSync(`${dir}/README.md`) ? readFileSync(`${dir}/README.md`, "utf8") : "";
-  const words = readme.replace(/```[\s\S]*?```/g, " ").replace(/<[^>]*>/g, " ").match(/[A-Za-z']{2,}/g) ?? [];
+  const words = [...readme.matchAll(/```[\s\S]*?```|<[^>]*>|([A-Za-z']{2,})/g)].filter((m) => m[1]);
   if (words.length < 40) fail(name, `README.md has ${words.length} words outside code, needs 40`);
 
   const entry = market.plugins.find((p) => p.name === name);

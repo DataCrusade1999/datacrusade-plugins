@@ -4,10 +4,12 @@ A marketplace of Claude Code plugins, one folder each under `plugins/`. `docs/pu
 
 ## Flow
 
-- Work starts with an issue and a branch off `dev` named `<type>/<issue>-<slug>`. Its pull request goes into `dev` with `Closes #n` and is squashed.
+- Every change starts with an issue. Only a simple update to a document can go without one, but it still gets a pull request.
+- Every branch starts on `dev` and is named `<type>/<issue>-<slug>`. The one exception is a stacked pull request: it starts on the branch below it, and moves to `dev` once that is merged.
+- A pull request goes into `dev` with `Closes #n` and is squashed.
 - `main` only takes a pull request from `dev`, merged with a merge commit. That is a release: people get it on their next update.
-- `main` stays the default branch, because Claude Code and Anthropic's directory read the default branch. So an issue closes at the promotion, not at the merge into `dev`.
-- Rulesets hold this: `dev` and `main` need pull requests, passing checks and signed commits, and release tags are permanent. A required check that is renamed has to be renamed in the ruleset too.
+- `main` stays the default branch, because Claude Code and Anthropic's directory read the default branch. So an issue closes at the promotion, not at the merge into `dev`, and `gh pr create` needs `--base dev`.
+- Rulesets hold this: every commit on every branch is signed, `dev` and `main` need pull requests and passing checks, and release tags are permanent. A required check that is renamed has to be renamed in the ruleset too.
 
 ## Reviews
 
