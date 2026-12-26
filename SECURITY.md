@@ -4,7 +4,7 @@
 
 **Report it privately:** open [a private report](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new), or use **Report a vulnerability** on the **Security** tab. Please don't open an issue, a discussion or a pull request for it.
 
-No GitHub account? Write to [access@ashutosh-pandey.com](mailto:access@ashutosh-pandey.com) instead.
+No GitHub account? Write to [ashutosh.pandeyhlr007@gmail.com](mailto:ashutosh.pandeyhlr007@gmail.com) instead.
 
 Say what you found, which plugin and version, the steps to reproduce it, and what an attacker could do with it.
 
