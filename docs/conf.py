@@ -19,13 +19,12 @@ copybutton_exclude = ".linenos, .gp"
 html_theme = "furo"
 html_title = "datacrusade-plugins"
 html_static_path = ["_static"]
+templates_path = ["_templates"]
 html_css_files = ["hub.css"]
 html_favicon = "_static/logo.svg"
 # Colours of riso-tape's Overprint theme, in light only: https://github.com/DataCrusade1999/riso-tape
 # Text and links keep a contrast of 7 to 1 on every background here, as ACCESSIBILITY.md promises.
 html_theme_options = {
-    "light_logo": "logo.svg",
-    "dark_logo": "logo.svg",
     "source_repository": "https://github.com/DataCrusade1999/datacrusade-plugins/",
     "source_branch": "dev",
     "source_directory": "docs/",

@@ -230,6 +230,11 @@ def mark(path, title, fill, *parts):
 
 
 mark("docs/_static/logo.svg", "datacrusade-plugins", PAPER, '<rect width="128" height="128" rx="18" fill="url(#blue-dots)" opacity=".3"/>', icon(PIECE, 8, 4, 0.88, BLUE, NAVY, PINK, 6))
+write(
+    "docs/_static/menu.svg", 432, 154, "Skills, plugins and MCP servers", "Three overlapping prints in blue and pink ink: a hard hat, a puzzle piece and a server.",
+    sheet(0, 0, 160, 130, BLUE), sheet(272, 0, 160, 130, BLUE), sheet(136, 24, 160, 130, PINK), lap(136, 24, 24, 106), lap(272, 24, 24, 106),
+    icon(HAT, 16, 16, 0.98), icon(PIECE, 160, 24, 0.94), icon(SERVER, 304, 6, 0.98),
+)
 if len(sys.argv) > 2:  # a folder for the drawings that icon.png is made from
     out = pathlib.Path(sys.argv[2]).resolve()
     mark(out / "repo-foreman.svg", "Repo Foreman", PAPER, '<rect width="128" height="128" rx="18" fill="url(#blue-dots)" opacity=".3"/>', icon(HAT, 1, 12, 1, BLUE, NAVY, PINK, 6))

@@ -1,5 +1,6 @@
-.sidebar-logo { max-width: 72px; }
-.sidebar-brand-text { font-size: 1.2rem; white-space: nowrap; }
+.sidebar-brand { width: fit-content; margin: 1rem auto 0; } /* as wide as the name, so the picture is too */
+.sidebar-logo { width: 0; min-width: 100%; height: auto; }
+.sidebar-brand-text { font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
 .theme-toggle-container { display: none; } /* light only, see conf.py */
 .content img[src*="banner"] { border-radius: 6px; }
 h1, h2 { font-weight: 800; }
