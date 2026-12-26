@@ -31,6 +31,7 @@ Just ask. Claude picks the skill up by itself:
 | **"Sort out the review comments on PR 31"** | Each comment checked, then fixed, filed for later or declined with evidence |
 | **"Set up labels, milestones and a board for this repo"** | A proposal first, then the set-up |
 | **"Add a security policy"** | A `SECURITY.md` that names your project's real parts, with private reports switched on once you agree |
+| **"Do we need a contributing guide?"** | A question first: who may contribute? Then a `CONTRIBUTING.md` that fits the answer, or the advice to skip it |
 
 To call it by name, type `/repo-foreman:repo-foreman` and add your request:
 
@@ -108,7 +109,7 @@ flowchart LR
 
 ## What it runs and sends
 
-- It runs `gh` and `git` commands on your computer, with your own GitHub sign-in. They read and change the repo you are working in: issues, labels, milestones, boards, branches and pull requests, and files such as templates and `SECURITY.md`.
+- It runs `gh` and `git` commands on your computer, with your own GitHub sign-in. They read and change the repo you are working in: issues, labels, milestones, boards, branches and pull requests, and files such as templates, `SECURITY.md` and `CONTRIBUTING.md`.
 - It changes one repo setting, and only with your yes: private vulnerability reports, for the security policy.
 - The text of issues, pull requests and comments goes to GitHub. In a public repo, everyone can read it.
 - It asks before it creates a batch of issues or changes your repo's set-up. It merges only if you or your repo's rules allow it.
