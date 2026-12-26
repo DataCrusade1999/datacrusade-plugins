@@ -1,5 +1,9 @@
 """The docs site. Build it with: sphinx-build -W docs docs/_build"""
 
+from pathlib import Path
+
+from sphinx.errors import ExtensionError
+
 project = "datacrusade-plugins"
 author = "Ashutosh Pandey"
 copyright = "2026, Ashutosh Pandey"
@@ -15,13 +19,12 @@ copybutton_exclude = ".linenos, .gp"
 html_theme = "furo"
 html_title = "datacrusade-plugins"
 html_static_path = ["_static"]
+templates_path = ["_templates"]
 html_css_files = ["hub.css"]
 html_favicon = "_static/logo.svg"
-# Colours of riso-tape's Overprint theme, light and dark: https://github.com/DataCrusade1999/riso-tape
+# Colours of riso-tape's Overprint theme, in light only: https://github.com/DataCrusade1999/riso-tape
 # Text and links keep a contrast of 7 to 1 on every background here, as ACCESSIBILITY.md promises.
 html_theme_options = {
-    "light_logo": "logo.svg",
-    "dark_logo": "logo.svg",
     "source_repository": "https://github.com/DataCrusade1999/datacrusade-plugins/",
     "source_branch": "dev",
     "source_directory": "docs/",
@@ -33,17 +36,6 @@ html_theme_options = {
         "color-foreground-muted": "#42485C",
         "color-sidebar-background": "#F1F2EE",
         "color-sidebar-background-border": "#0078BF",
-    },
-    "dark_css_variables": {
-        "color-brand-primary": "#F1F2EE",
-        "color-brand-content": "#91C1DB",
-        "color-brand-visited": "#DCC6F7",
-        "color-foreground-secondary": "#CDDFE5",
-        "color-foreground-muted": "#CDDFE5",
-        "color-background-primary": "#0C2269",
-        "color-background-secondary": "#142254",
-        "color-sidebar-background": "#142254",
-        "color-sidebar-background-border": "#78B5D6",
     },
 }
 
@@ -77,5 +69,26 @@ def add_sidebar(app, docname, source):
         source[0] += SIDEBAR
 
 
+# Furo follows the reader's system and has no setting for one look, so each page is told to stay light.
+LIGHT_ONLY = {
+    "<body>": '<body data-theme="light">',
+    'document.body.dataset.theme = localStorage.getItem("theme") || "auto";': 'document.body.dataset.theme = "light";',
+    '<meta name="color-scheme" content="light dark">': '<meta name="color-scheme" content="light">',
+}
+
+
+def stay_light(app, error):
+    if error or app.builder.format != "html":
+        return
+    for page in Path(app.outdir).rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        for old, new in LIGHT_ONLY.items():
+            if new not in text and old not in text:
+                raise ExtensionError(f"{page.name} has no {old}: Furo changed, so look at LIGHT_ONLY in docs/conf.py")
+            text = text.replace(old, new)
+        page.write_text(text, encoding="utf-8")
+
+
 def setup(app):
     app.connect("source-read", add_sidebar)
+    app.connect("build-finished", stay_light)

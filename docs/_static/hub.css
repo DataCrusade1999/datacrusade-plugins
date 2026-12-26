@@ -1,8 +1,14 @@
-.sidebar-logo { max-width: 72px; }
+.sidebar-brand { width: fit-content; margin: 1rem auto 0; } /* as wide as the name, so the picture is too */
+.sidebar-logo { width: 0; min-width: 100%; height: auto; }
+.sidebar-brand-text { font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
+.theme-toggle-container { display: none; } /* light only, see conf.py */
 .content img[src*="banner"] { border-radius: 6px; }
 h1, h2 { font-weight: 800; }
 .highlight { border: 2px solid var(--color-brand-primary); border-radius: 6px; box-shadow: 4px 4px 0 #0078bf; }
-body[data-theme="dark"] .highlight { box-shadow: 4px 4px 0 #ff48b0; }
-@media (prefers-color-scheme: dark) { body:not([data-theme="light"]) .highlight { box-shadow: 4px 4px 0 #ff48b0; } }
 table.docutils { width: 100%; box-shadow: none; }
 table.docutils td, table.docutils th { vertical-align: top; }
+/* The copyright on the left, the tools on the right. A narrow screen keeps them below each other. */
+@media (min-width: 46em) {
+  .bottom-of-page .left-details { width: 100%; text-align: right; }
+  .bottom-of-page .copyright { float: left; }
+}

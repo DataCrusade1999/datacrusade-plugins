@@ -11,11 +11,11 @@ Everybody should be able to read these pages and use these plugins. Something th
 - Every picture has a text that says what it shows, and nothing moves.
 - Everything that a picture says about using a plugin is also on the page as text.
 - Headings are in order, and links say where they lead.
-- On the docs site, text and links have a contrast of at least 7 to 1, in light and in dark. The colours inside code examples are the exception.
+- On the docs site, text and links have a contrast of at least 7 to 1. The colours inside code examples are the exception.
 
 ## Where it works
 
-The plugins run in Claude Code on macOS, Linux and Windows. The pages are plain Markdown, so GitHub shows them with your own settings for theme, contrast and size. How accessible Claude Code and GitHub are is up to their makers: here is [GitHub's page about it](https://accessibility.github.com).
+The plugins run in Claude Code on macOS, Linux and Windows. The pages are plain Markdown, so GitHub shows them with your own settings for theme, contrast and size. The docs site is light only. How accessible Claude Code and GitHub are is up to their makers: here is [GitHub's page about it](https://accessibility.github.com).
 
 ## What isn't good yet
 
