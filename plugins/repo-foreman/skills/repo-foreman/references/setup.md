@@ -8,7 +8,8 @@ Agree on the parts with the user first. A solo project may only want labels and 
 3. Board
 4. Templates
 5. Security policy
-6. Roadmap file
+6. Contributing guide
+7. Roadmap file
 
 ## 1. Labels
 
@@ -93,7 +94,7 @@ Templates work once they are on the default branch. Issue forms apply on the web
 
 Every public repo gets one, however small. Without it, whoever finds a hole has to choose between saying nothing and telling everyone.
 
-1. **See what is there.** Look for `SECURITY.md` in the root, `.github/` and `docs/` of the branch you work on. Then ask GitHub which policy it shows, and whether private reports are on:
+1. **See what is there.** Look for `SECURITY.md` in the root, `.github/` and `docs/`, on the branch you work on and on the default branch. Then ask GitHub which policy it shows, and whether private reports are on:
 
    ```bash
    gh api graphql -F owner="{owner}" -F name="{repo}" --jq .data.repository.securityPolicyUrl -f query='
@@ -126,7 +127,30 @@ Every public repo gets one, however small. Without it, whoever finds a hole has 
 
 Before you finish, check that no `<...>` is left in either file.
 
-## 6. Roadmap file
+## 6. Contributing guide
+
+Not every repo needs one, and only the owner knows who may contribute. So look, ask, and then write one or advise against it.
+
+1. **Look:** is there a `CONTRIBUTING.md` already, in the root, `.github/` or `docs/`, or a section in the README? If so, improve that one. Then see who the repo is for:
+
+   ```bash
+   gh repo view --json visibility,hasDiscussionsEnabled,defaultBranchRef
+   ```
+2. **Ask who may contribute**, unless the user or the repo already says so. Tell them what you found ("the repo is public") and don't answer it for them: a public repo isn't always open to contributions, and a private one can have a large team.
+
+| Answer | What to write |
+|---|---|
+| Everyone | The whole guide: where to go, set-up, how to make a change, what to expect |
+| Everyone may report, only maintainers change code | Say so in the first sentence, so nobody writes a pull request for nothing. Keep the table and what to expect, drop the rest |
+| The team only | Set-up and how to make a change. Drop the public links |
+| Nobody for now, or a team that fits around one table | No file. Offer a line in the README instead |
+
+3. **Copy `assets/CONTRIBUTING.md`** and keep only the parts that fit the answer. Take the branch, the commands and the links from the repo, and check that each one exists. A guide with a command that fails is worse than none. Drop the security row if there is no `SECURITY.md`.
+4. **Link it** from the README, and check that no `<...>` is left.
+
+Leave out a code of conduct, a licence agreement for contributors, or rules on style unless the user asks. Each is a promise that someone has to keep.
+
+## 7. Roadmap file
 
 Copy `assets/ROADMAP.md` to `docs/ROADMAP.md`. It explains the order and the rules, and links to the board for live status. Don't list single issues in it: that list is out of date within a week.
 
