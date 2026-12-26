@@ -18,7 +18,7 @@ plugins/<name>/
 Copy `plugins/repo-foreman` as a start. Then:
 
 - Add the plugin to `.claude-plugin/marketplace.json`, with the source `./plugins/<name>`.
-- Add it to the table in the main `README.md`.
+- Add it under **Plugins** in the main `README.md`, and to `docs/index.md` with a guide of its own in `docs/`.
 
 **Choose the name with care: it shouldn't change after publishing.** Use lowercase letters, digits and hyphens. Don't use someone else's brand, and don't start with `claude-` or `anthropic-`.
 

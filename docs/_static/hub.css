@@ -1,0 +1,4 @@
+.sidebar-logo { max-width: 72px; }
+.content img[src*="banner"] { border-radius: 12px; }
+table.docutils { width: 100%; }
+table.docutils td, table.docutils th { vertical-align: top; }

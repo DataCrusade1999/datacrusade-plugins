@@ -1,6 +1,6 @@
 # Checks every plugin, then releases each new version that reaches main.
 # Anthropic's directory reads main by itself, so nothing is uploaded there from here.
-# The names of the first three jobs are required checks in the branch rulesets:
+# The names of the first four jobs are required checks in the branch rulesets:
 # rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
@@ -89,6 +89,29 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+
+  docs:
+    name: docs (build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet --require-hashes -r docs/requirements.txt
+      # The same build as on Read the Docs. A warning, such as a dead link between pages, fails it.
+      - name: Build
+        shell: bash
+        run: |
+          if sphinx-build -W --keep-going -q docs docs/_build 2>&1 | tee docs.txt; then
+            printf '## 📖 The docs build\n\n%s pages, no warnings.\n' "$(find docs -maxdepth 1 -name '*.md' | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ The docs do not build\n\n~~~~text\n'; tail -30 docs.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
   # main only takes dev. Skipped, which counts as passing, on pull requests into dev.
   promotion-guard:
