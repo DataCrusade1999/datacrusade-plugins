@@ -36,6 +36,8 @@ It works through the [GitHub CLI](https://cli.github.com), version 2.97 or later
 | Work through a review | "Sort out the review comments on PR 31" |
 | Tidy up | "Is the board up to date?" |
 | Set up a new repo | "Set up labels, milestones and a board for this repo" |
+| Decide who may do what | "Set this repo up. Who should be able to do what?" |
+| Choose how history looks | "Should we squash or rebase?" |
 | Agree on how you work | "Agree on working rules for this repo" |
 | Prepare a release | "Is dev ready to go to main?" |
 | Welcome helpers | "Do we need a contributing guide?" |
@@ -52,6 +54,29 @@ Every issue starts with one line that says what it is about, so a backlog takes 
 | Task | What is left to do, and why not later? |
 | Epic | What is different once all of it is finished? |
 | Decision | What has to be chosen, and what waits for it? |
+
+## Open, guarded or private
+
+A new repo lets anyone send code that runs in its checks. Repo Foreman asks who your project is for, shows the settings that fit, and changes them once you agree:
+
+| Kind | Files issues | Sends code |
+|---|---|---|
+| Open | Everyone | Everyone |
+| Open, talk first | Everyone | Everyone, once a maintainer agreed to the issue |
+| Public, guarded | Everyone | You and your team |
+| Shop window | Nobody | You and your team |
+| Private | You and your team | You and your team |
+
+It also asks what you want to see when you look back in a year:
+
+| You want | Style |
+|---|---|
+| One line for each finished change | Squash |
+| Every step, in one straight line | Rebase |
+| Every step, and which ones belonged together | Merge commits |
+| The same, with every change tested on top of the last | Semi-linear |
+
+Making a repo public or private stays your own click.
 
 ## Your rules come first
 

@@ -1,5 +1,7 @@
 # Setting up a repo
 
+For a new repo, start with who it is open to and how its history looks: `access-and-history.md`. The parts below depend on it.
+
 Agree on the parts with the user first. A solo project may only want labels and templates; add a board when there is more in progress than one person can keep in their head.
 
 ## Contents
