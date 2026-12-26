@@ -17,7 +17,7 @@ html_title = "datacrusade-plugins"
 html_static_path = ["_static"]
 html_css_files = ["hub.css"]
 html_favicon = "_static/logo.svg"
-# Colours of riso-tape's Overprint theme, light and dark: https://github.com/DataCrusade1999/riso-tape
+# Colours of riso-tape's Overprint theme, in the dark on its plum background: https://github.com/DataCrusade1999/riso-tape
 # Text and links keep a contrast of 7 to 1 on every background here, as ACCESSIBILITY.md promises.
 html_theme_options = {
     "light_logo": "logo.svg",
@@ -40,10 +40,13 @@ html_theme_options = {
         "color-brand-visited": "#DCC6F7",
         "color-foreground-secondary": "#CDDFE5",
         "color-foreground-muted": "#CDDFE5",
-        "color-background-primary": "#0C2269",
-        "color-background-secondary": "#142254",
-        "color-sidebar-background": "#142254",
-        "color-sidebar-background-border": "#78B5D6",
+        "color-background-primary": "#25142C",
+        "color-background-secondary": "#1A0D20",
+        "color-background-hover": "#351E3F",
+        "color-background-border": "#5A3D66",
+        "color-foreground-primary": "#F1F2EE",
+        "color-sidebar-background": "#1A0D20",
+        "color-sidebar-background-border": "#FF48B0",
     },
 }
 
