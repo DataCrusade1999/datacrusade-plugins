@@ -220,6 +220,10 @@ test("one yes lets one merge through, also when two start at the same moment", a
     const [winner, loser] = a ? ["toolu_a", "toolu_b"] : ["toolu_b", "toolu_a"];
     await run({ session_id, hook_event_name: "PostToolUse", tool_use_id: loser });
     assert.equal(await merge(winner), true);
+    if (i === 0) {
+      rmSync(join(tmpdir(), `foreman-guard-${session_id}`, "yes"));
+      assert.equal(await merge(winner), false, "the merge that had the yes is through");
+    }
     await run({ session_id, hook_event_name: "PostToolUse", tool_use_id: winner });
     assert.equal(existsSync(join(tmpdir(), `foreman-guard-${session_id}`)), false, "nothing is left behind");
     assert.equal(await merge(winner), false, "used up");
