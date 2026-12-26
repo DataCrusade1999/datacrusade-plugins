@@ -119,27 +119,33 @@ function looksLikeRelease(command, rules) {
   );
 }
 
-/** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
-export function openPush(command) {
+/** What each `git push` in a command names: the remote, then the branches. */
+function pushes(command) {
   // Read twice, the second time with a quoted path such as "my folder" as one word.
   const joined = command.replace(/"[^"']*"|'[^"']*'|[`\\] /g, (quoted) => quoted.replace(/[\s;&|()]/g, "_"));
-  return [command, joined].some((text) => plain(text).split(/[\n;&|()]/).some(opens));
+  return [command, joined].flatMap((text) => plain(text).split(/[\n;&|()]/).map(pushed)).filter(Boolean);
 }
 
-function opens(part) {
+function pushed(part) {
   const words = part.trim().split(/\s+/);
   for (let i = 0; i < words.length; i++) {
-    if (!/\bgit(\.exe)?$/.test(words[i])) continue;
+    if (!/(\bgit|git\.exe)$/i.test(words[i])) continue; // a path on Windows has lost its backslashes here
     while (words[i + 1]?.startsWith("-")) {
       i++;
       if (/^(-[cC]|--(git-dir|work-tree|namespace|config-env|attr-source))$/.test(words[i]) && !words[i + 1]?.startsWith("-")) i++; // its value
     }
     if (words[i + 1] !== "push") continue;
-    const names = words.slice(i + 2).join(" ").replace(/(?<!\d)\d*>\S*/g, " ").trim().split(/\s+/).filter((w) => w && !w.startsWith("-"));
-    return names.length < 2 || names.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w));
+    const rest = words.slice(i + 2).join(" ").replace(/(?<!\d)\d*>\S*/g, " ").trim().split(/\s+/);
+    return rest.filter((w, at) => w && !w.startsWith("-") && !/^(-o|--(push-option|repo|receive-pack|exec))$/.test(rest[at - 1]));
   }
-  return false;
+  return null;
 }
+
+/** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
+export const openPush = (command) => pushes(command).some((names) => names.length < 2 || names.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w)));
+
+/** The branches that pushes name without saying where they go, so that git's settings decide. */
+export const halfNamed = (command) => pushes(command).flatMap((names) => names.slice(1)).filter((w) => !w.includes(":")).map((w) => w.replace(/^\+?(refs\/heads\/)?/, ""));
 
 /** Whether a command goes to another branch or folder first, or changes what a push sends, so that this can't be known before it runs. */
 const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR|push\.default|remote\.[\w-]+\.(push|mirror)\b/.test(command);
@@ -297,8 +303,25 @@ const remotes = (dir) =>
     .sort((a, b) => (b[1] === "origin") - (a[1] === "origin"))
     .map((m) => m[2].toLowerCase());
 
-/** Whether git's settings let an open push send more than the checked-out branch, or send it to a branch with another name. */
-const pushesOthers = (dir) => /^(matching|upstream|tracking)$/.test(git(dir, "config", "push.default")) || git(dir, "config", "--get-regexp", "^remote\\..*\\.(push|mirror)$") !== "";
+/** Whether a push from this folder can reach a release branch. `names`: the branches it names. Without them, it is an open one. */
+function reachesRelease(dir, rules, names) {
+  const short = (ref) => ref.replace(/^\+?(refs\/heads\/)?/, "");
+  const release = (ref) => rules.release.includes(short(ref));
+  const sent = new Set(names ?? [git(dir, "branch", "--show-current")]);
+  if (!names && rules.release.some((b) => sent.has(b))) return true;
+  const settings = git(dir, "config", "--get-regexp", "^(push\\.default|branch\\..*\\.merge|remote\\..*\\.(push|mirror))$")
+    .split("\n")
+    .map((line) => [line.split(" ", 1)[0], line.slice(line.indexOf(" ") + 1)]);
+  const mode = settings.findLast(([key]) => key === "push.default")?.[1];
+  // "upstream", once called "tracking", sends a branch to the one it follows, whatever that is called.
+  if (/^(upstream|tracking)$/.test(mode) && settings.some(([key, value]) => /^branch\..*\.merge$/.test(key) && sent.has(key.slice(7, -6)) && release(value))) return true;
+  const remote = settings.filter(([key]) => key.startsWith("remote."));
+  if (!names) return mode === "matching" || remote.length > 0; // these can send any number of branches
+  return remote.some(([, value]) => {
+    const [from, to] = value.split(":");
+    return to !== undefined && release(to) && (from.includes("*") || sent.has(short(from)));
+  });
+}
 
 /** After `gh issue create` or `gh pr create`: tells Claude what the new one misses. */
 function afterCreate(input, repo, rules) {
@@ -360,10 +383,12 @@ function hook() {
   const command = String(input.tool_input?.command ?? "");
   const it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
   if (!it && before && rules.release.length && openPush(command)) {
-    if (moves(command) || ((rules.release.includes(git(cwd, "branch", "--show-current")) || pushesOthers(cwd)) && !elsewhere(remotes(cwd))))
+    if (moves(command) || (reachesRelease(cwd, rules) && !elsewhere(remotes(cwd))))
       deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. Nothing is pushed there directly.`);
     return;
   }
+  const names = !it && before && rules.release.length ? halfNamed(command) : [];
+  if (names.length && reachesRelease(cwd, rules, names) && !elsewhere(remotes(cwd))) return deny("Git's settings here send this branch to a release branch, although the push doesn't name that one. Say where it goes, as in `git push origin feat/12-search:feat/12-search`.");
   if (!it) {
     if (input.hook_event_name === "PostToolUse" && !broken) afterCreate(input, ours[0], rules);
     return;

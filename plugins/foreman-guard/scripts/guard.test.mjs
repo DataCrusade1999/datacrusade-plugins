@@ -77,7 +77,7 @@ test("files written through a connected tool", () => {
 });
 
 test("a push that doesn't say which branch", () => {
-  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
+  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git push -o ci.skip origin", '& "C:\\Program Files\\Git\\cmd\\git.exe" push', "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
   for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push", 'git -C "release copy" push origin feat/1-x', 'git commit -m "push it"']) assert.equal(openPush(s), false, s);
 });
 
@@ -198,11 +198,23 @@ test("blocked until the owner asks, and again after the release", () => {
   assert.equal(run({ ...push, tool_input: { command: "git checkout main && git merge dev && git push" } }), true);
   assert.equal(run({ ...push, tool_input: { command: "git -c push.default=matching push origin" } }), true, "a setting for one command that pushes other branches");
   const set = (...args) => spawnSync("git", ["-C", root, "config", ...args]);
-  for (const [key, value, blocked] of [["push.default", "matching", true], ["push.default", "upstream", true], ["push.default", "current", false], ["remote.origin.push", "refs/heads/*:refs/heads/*", true]]) {
+  for (const [key, value, blocked] of [["push.default", "matching", true], ["push.default", "upstream", false], ["push.default", "current", false], ["branch.dev.merge", "refs/heads/main", false], ["remote.origin.push", "refs/heads/*:refs/heads/*", true]]) {
     set(key, value);
     assert.equal(run(push), blocked, `${key} ${value}`);
     set("--unset", key);
   }
+  set("push.default", "upstream");
+  for (const [follows, blocked] of [["main", true], ["dev", false]]) {
+    set("branch.dev.merge", `refs/heads/${follows}`);
+    for (const command of ["git push", "git push origin HEAD", "git push -u origin dev", "git push origin feat/1-x dev"]) assert.equal(run({ ...push, tool_input: { command } }), blocked, `${command}: upstream, and dev follows ${follows}`);
+  }
+  set("branch.dev.merge", "refs/heads/main");
+  for (const command of ["git push origin dev:dev", "git push origin feat/1-x"]) assert.equal(run({ ...push, tool_input: { command } }), false, command);
+  set("--unset", "push.default");
+  set("remote.origin.push", "refs/heads/dev:refs/heads/main");
+  assert.equal(run({ ...push, tool_input: { command: "git push origin dev" } }), true, "a remote that takes dev as main");
+  assert.equal(run({ ...push, tool_input: { command: "git push origin feat/1-x" } }), false);
+  set("--unset", "remote.origin.push");
   assert.equal(run({ ...push, tool_input: { command: "cd x && git push origin feat/1-x" } }), false);
   // From a folder further down, and with a branch checked out that has no rules file.
   const deep = join(root, "src/deep");

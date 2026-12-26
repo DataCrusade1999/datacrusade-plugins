@@ -42,6 +42,8 @@ Type it as a message of its own: **"make a release"**, "yes, release it" or "shi
 
 Your yes opens one door: `gh pr merge <number>` for the pull request into a release branch. Claude can't make a release any other way in such a repo, not with `gh release create` and not by pushing a tag. Let a workflow do that after the merge, or do it yourself. If merges aren't releases in your repo, leave the `release` list empty, and this layer stops nothing.
 
+A push that names no branch, such as a plain `git push`, is stopped when it could reach a release branch: when that branch is checked out or is the one yours pushes to, when the same command changes the branch or the folder, or when git is set to push several branches (`push.default` is `matching`, or a remote has its own `push` or `mirror` setting). Name the branch to settle it, as in `git push origin feat/12-search`. If git's settings send even that to a release branch, Claude is told to say where it goes: `git push origin feat/12-search:feat/12-search`.
+
 ## One file holds the rules
 
 `.github/foreman.json`:
