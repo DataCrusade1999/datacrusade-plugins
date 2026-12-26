@@ -7,6 +7,7 @@ A marketplace of Claude Code plugins, one folder each under `plugins/`. `docs/pu
 - Every change starts with an issue. Only a simple update to a document can go without one, but it still gets a pull request.
 - Every branch starts on `dev` and is named `<type>/<issue>-<slug>`. The one exception is a stacked pull request: it starts on the branch below it, and moves to `dev` once that is merged.
 - A pull request goes into `dev` with `Closes #n` and is squashed.
+- A merged branch goes away, on GitHub and locally, with its worktree. GitHub deletes its own copy at the merge. Delete the local one right after, without asking, if its last commit is the merged pull request's head commit (`git branch -d` can't tell after a squash). Keep `main`, `dev`, the branch of an open pull request, and one that another branch is still stacked on.
 - `main` only takes a pull request from `dev`, merged with a merge commit. That is a release: people get it on their next update.
 - `main` stays the default branch, because Claude Code and Anthropic's directory read the default branch. So an issue closes at the promotion, not at the merge into `dev`, and `gh pr create` needs `--base dev`.
 - Rulesets hold this: every commit on every branch is signed, `dev` and `main` need pull requests and passing checks, and release tags are permanent. A required check that is renamed has to be renamed in the ruleset too.
