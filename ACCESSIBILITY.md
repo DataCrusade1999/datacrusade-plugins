@@ -11,7 +11,7 @@ Everybody should be able to read these pages and use these plugins. Something th
 - Every picture has a text that says what it shows, and nothing moves.
 - Everything that a picture says about using a plugin is also on the page as text.
 - Headings are in order, and links say where they lead.
-- On the docs site, text and links have a contrast of at least 7 to 1, in light and in dark.
+- On the docs site, text and links have a contrast of at least 7 to 1, in light and in dark. The colours inside code examples are the exception.
 
 ## Where it works
 

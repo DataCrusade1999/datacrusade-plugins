@@ -67,7 +67,7 @@ Makes a repo's working rules hold, on GitHub and in Claude Code.
 
 ## See it at work
 
-![Someone asks Claude to turn a loose plan into GitHub issues. Claude answers with four issues in order, with priority, size and what blocks them.](images/at-work.svg)
+![Someone asks Claude to turn a loose plan into GitHub issues. Claude answers with four issues in order, with priority, size and what blocks them. It leaves out an idea that is already done, and asks before it creates anything.](images/at-work.svg)
 
 ## Safe by design
 
@@ -96,7 +96,7 @@ New plugins and versions wait on the `dev` branch before a release. You can inst
 |---|---|
 | Report something broken | [Issues](https://github.com/DataCrusade1999/datacrusade-plugins/issues/new/choose) |
 | Ask, suggest or show something | [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions) |
-| Report a security problem | [Privately](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new), never in public. [Policy](SECURITY.md) |
+| Report a security problem | [Report it privately](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new), never in public. [Security policy](SECURITY.md) |
 | Reach the maintainer | [ashutosh.pandeyhlr007@gmail.com](mailto:ashutosh.pandeyhlr007@gmail.com) |
 | Tell us about a barrier | [Accessibility](ACCESSIBILITY.md) |
 | Change something here | [CONTRIBUTING.md](CONTRIBUTING.md) |

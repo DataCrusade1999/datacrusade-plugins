@@ -18,6 +18,7 @@ html_static_path = ["_static"]
 html_css_files = ["hub.css"]
 html_favicon = "_static/logo.svg"
 # Colours of riso-tape's Overprint theme, light and dark: https://github.com/DataCrusade1999/riso-tape
+# Text and links keep a contrast of 7 to 1 on every background here, as ACCESSIBILITY.md promises.
 html_theme_options = {
     "light_logo": "logo.svg",
     "dark_logo": "logo.svg",
@@ -27,12 +28,18 @@ html_theme_options = {
     "light_css_variables": {
         "color-brand-primary": "#1D2340",
         "color-brand-content": "#00558A",
+        "color-brand-visited": "#5B2A86",
+        "color-foreground-secondary": "#42485C",
+        "color-foreground-muted": "#42485C",
         "color-sidebar-background": "#F1F2EE",
         "color-sidebar-background-border": "#0078BF",
     },
     "dark_css_variables": {
         "color-brand-primary": "#F1F2EE",
         "color-brand-content": "#91C1DB",
+        "color-brand-visited": "#DCC6F7",
+        "color-foreground-secondary": "#CDDFE5",
+        "color-foreground-muted": "#CDDFE5",
         "color-background-primary": "#0C2269",
         "color-background-secondary": "#142254",
         "color-sidebar-background": "#142254",
