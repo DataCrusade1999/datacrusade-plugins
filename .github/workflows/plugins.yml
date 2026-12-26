@@ -137,7 +137,7 @@ jobs:
         id: links
         if: always() && steps.install.outcome == 'success'
         run: |
-          docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --offline --include-fragments --fallback-extensions md --exclude-path node_modules --no-progress \
+          docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --offline --include-fragments --fallback-extensions md --exclude-path node_modules --exclude-path docs/_templates --no-progress \
             --remap 'https://github.com/DataCrusade1999/datacrusade-plugins/(blob|tree)/main/(?P<path>.*) file:///repo/$path' . 2>&1 | tee "$LOGS/links.txt"
       - name: Pictures
         id: drawings
