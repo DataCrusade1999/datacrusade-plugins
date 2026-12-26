@@ -54,7 +54,7 @@ claude --plugin-dir plugins/<name>
 
 Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release, with the plugin as an archive and a signed record of where it was built. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there.
 
-**Say what changed in `CHANGELOG.md`,** under `## <version>`. That section becomes the release notes, so write it for someone who decides whether to update: what is new, what works differently, and whether they have to do something. Don't paste commit messages. If a known security hole was fixed, name it. The checks fail when the section is missing.
+**Say what changed in `CHANGELOG.md`,** under `## <version>`. That section, up to the next version, becomes the release notes, so write it for someone who decides whether to update: what is new, what works differently, and whether they have to do something. Don't paste commit messages. If a known security hole was fixed, name it. The checks fail when the section is missing.
 
 **Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget. Each plugin has its own version, and the biggest change since its last release decides which number goes up:
 
