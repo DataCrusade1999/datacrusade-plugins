@@ -139,7 +139,8 @@ function pushes(command) {
 }
 
 function pushed(part) {
-  const words = part.trim().split(/\s+/);
+  // Without redirects, also PowerShell's *>, because a file isn't a branch.
+  const words = part.replace(/(?:(?<!\S)\*|(?<!\d)\d*)[<>]+\s*\S*/g, " ").trim().split(/\s+/);
   for (let i = 0; i < words.length; i++) {
     if (!/(\bgit|git\.exe)$/i.test(words[i])) continue; // a path on Windows has lost its backslashes here
     while (words[i + 1]?.startsWith("-")) {
@@ -148,14 +149,17 @@ function pushed(part) {
     }
     if (words[i + 1] !== "push") continue;
     const comment = words.findIndex((w, at) => at > i && w.startsWith("#"));
-    const rest = words.slice(i + 2, comment < 0 ? undefined : comment).join(" ").replace(/(?<!\d)\d*[<>]+ *\S*/g, " ").trim().split(/\s+/);
-    return rest.filter((w, at) => w && !w.startsWith("-") && !/^(-o|--(push-option|repo|receive-pack|exec))$/.test(rest[at - 1]));
+    const rest = words.slice(i + 2, comment < 0 ? undefined : comment);
+    return rest.filter((w, at) => !w.startsWith("-") && !/^(-o|--(push-option|repo|receive-pack|exec))$/.test(rest[at - 1]));
   }
   return null;
 }
 
+/** Whether a name stands for the checked-out branch, or for one that can't be read here, such as $BRANCH. */
+const unread = (ref) => /^\+?(HEAD|@)$/.test(ref) || ref.includes("$");
+
 /** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
-export const openPush = (command) => pushes(command).some((names) => names.length < 2 || names.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w)));
+export const openPush = (command) => pushes(command).some((names) => names.length < 2 || names.slice(1).some(unread));
 
 /** Whether a command goes to another branch or folder first, so that the checked-out branch can't be known before it runs. */
 const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR/.test(command);
@@ -329,19 +333,19 @@ function reachesRelease(dir, rules, command) {
   const upstream = /^(upstream|tracking)$/.test(mode);
   const following = new Set(upstream ? settings.filter(([key, value]) => key.startsWith("branch.") && release(value)).map(([key]) => key.slice(7, -6)) : []);
   // The command may change these settings before it pushes.
-  const changes = /push\.default|remote\.[\w-]+\.(push|mirror)\b/i.test(command) || (upstream && /\bgit(\.exe)?\s+(-\S+\s+([^\s-]\S*\s+)?){0,3}(checkout|switch|worktree|branch)\b|\.merge\b/i.test(command));
+  const changes = /push\.default|remote\.[\w-]+\.(push|mirror)\b/i.test(command) || (upstream && /\bgit(\.exe)?\s+(-\S+\s+([^\s-]\S*\s+)?){0,3}(checkout\b|switch\b|worktree\s+add\b|branch\s+(?![\s&|;]|--?(show|list|all|remotes|merged|no-|contains|verbose|delete|[alrvd]+\b)))|\.merge\b/i.test(command));
   // Each push: the remote, then the branches.
   return pushes(command).some(([to, ...refs]) => {
     const own = settings.filter(([key]) => (to ? [`remote.${to}.push`, `remote.${to}.mirror`].includes(key) : key.startsWith("remote.")));
     if (!refs.length) return changes || release(branch) || following.has(branch) || mode === "matching" || own.length > 0; // the last two can send any number of branches
     return refs.some((ref) => {
+      if (unread(ref)) return release(branch); // HEAD goes to the branch of the same name, whatever the settings say
       if (/^\+?:$/.test(ref)) return true; // every branch that the remote has too
       if (ref.includes("*")) {
         const target = new RegExp(`^${ref.replace(/^\+/, "").split(":").at(-1).split("*").map(escape).join(".*")}$`); // in git, a * goes across slashes
         return rules.release.some((b) => target.test(b) || target.test(`refs/heads/${b}`));
       }
       if (ref.includes(":")) return false; // whatIsIt looked at these
-      if (/^\+?(HEAD|@)$/.test(ref)) return release(branch); // goes to the branch of the same name, whatever the settings say
       return changes || following.has(short(ref)) || own.some(([, value]) => {
         const [from, target] = value.split(":");
         return target !== undefined && release(target) && (from.includes("*") || short(from) === short(ref));

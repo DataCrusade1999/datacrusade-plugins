@@ -26,7 +26,7 @@ Claude shows you the rules, and sets them up once you agree. Until a repo has a 
 |---|---|---|
 | **Branch rules** on GitHub | Everyone, in every tool | Know whether you said yes. Private repos need a paid GitHub plan |
 | **A check** on every pull request | One without an issue, into the wrong branch, or with an issue that isn't filed properly | Stop someone who may change the branch rules or the workflow |
-| **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for | See a click in a browser, or what a script does |
+| **A stop** in Claude Code | Claude, before a merge into a release branch that you didn't ask for | See a click in a browser, what a script does, or which branch a variable names |
 
 A pull request that `promotions` allows, such as `dev` into `main`, needs no issue of its own. Neither does one the other way, which brings an urgent fix back to `dev`.
 

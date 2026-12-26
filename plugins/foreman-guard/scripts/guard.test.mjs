@@ -78,8 +78,8 @@ test("files written through a connected tool", () => {
 });
 
 test("a push that doesn't say which branch", () => {
-  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git push -o ci.skip origin", "git push # publish it", 'git -C "Ann\'s copy" push', "git push > push.log", "git push origin 2> push.log", "git push origin < /dev/null", "& { git push origin }", "if ($ok) {git push}", '& "C:\\Program Files\\Git\\cmd\\git.exe" push', "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
-  for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push", 'git -C "release copy" push origin feat/1-x', 'git commit -m "push it"', "git push origin feat/1-x > push.log", "git push ${REMOTE} feat/1-x"]) assert.equal(openPush(s), false, s);
+  for (const s of ["git push", "git push -q", "git push origin", "git push -u origin HEAD", "git -C x push", "git checkout main && git push", "git push 2>&1 | tail", 'git -C "release copy" push', "git -C 'release (copy)' push origin", "git -C release\\ copy push", `bash -c 'git -C "a b" push'`, 'bash -c "git push"', "git --git-dir x/.git push", "git push -o ci.skip origin", "git push # publish it", 'git -C "Ann\'s copy" push', "git push > push.log", "git push>push.log", "git push>/dev/null 2>&1", "git push *> $null", "git push origin $BRANCH", 'git push origin "$(git branch --show-current)"', "git push origin HEAD:$BRANCH", "git push origin 2> push.log", "git push origin < /dev/null", "& { git push origin }", "if ($ok) {git push}", '& "C:\\Program Files\\Git\\cmd\\git.exe" push', "git -c a=b --no-pager push", "git log; git push", "git -C git push"]) assert.equal(openPush(s), true, s);
+  for (const s of ["git push origin feat/1-x", "git push -u origin feat/1-x 2>&1 | tail", "git push origin HEAD:feat/1-x", "git stash push -m x", "git stash push", "git log --grep push", "npm run push", 'git -C "release copy" push origin feat/1-x', 'git commit -m "push it"', "git push origin feat/1-x > push.log", "git push origin feat/1-x>push.log", "git push ${REMOTE} feat/1-x"]) assert.equal(openPush(s), false, s);
 });
 
 test("a very long command is checked in no time", () => {
@@ -214,7 +214,7 @@ test("blocked until the owner asks, and again after the release", () => {
   }
   const asks = (blocked, ...commands) => commands.forEach((command) => assert.equal(run({ ...push, tool_input: { command } }), blocked, command));
   asks(true, "git push origin :", "git push origin +:", "git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'refs/heads/*'", "git push origin '*'", "git push origin 'refs/*:refs/*'", "git push origin 'refs/heads/ma*'", "git -c Push.Default=matching push origin", "git -c push.default=upstream push origin dev", "git config remote.origin.push dev:main && git push origin dev");
-  asks(false, "git push origin 'refs/heads/feat/*:refs/heads/feat/*'", "git push origin 'feat/*'", "git push origin :feat/1-x", "git branch -u origin/dev && git push");
+  asks(false, "git push origin 'refs/heads/feat/*:refs/heads/feat/*'", "git push origin 'feat/*'", "git push origin feat/1-x *>&1", "git push -u origin feat/1-x *>$null", "git push origin :feat/1-x", "git branch -u origin/dev && git push");
   set("remote.origin.mirror", "false");
   asks(false, "git push", "git push origin");
   set("remote.origin.mirror", "true");
@@ -223,7 +223,8 @@ test("blocked until the owner asks, and again after the release", () => {
   set("push.default", "upstream");
   asks(true, "git branch -u origin/main && git push", "git config branch.dev.merge refs/heads/main && git push origin dev", "git checkout -b feat/1-x origin/main && git push origin feat/1-x");
   asks(true, "git -C . branch -u origin/main && git push origin dev", "git config branch.dev.Merge refs/heads/main && git push origin dev");
-  asks(false, "git commit -m 'fix branch naming' && git push", "cd x && git push origin feat/1-x", "git checkout -b feat/1-x origin/main && git push origin feat/1-x:feat/1-x");
+  asks(true, "git worktree add ../y origin/main; git push origin y", "git branch y origin/main && git push origin y");
+  asks(false, "git branch --show-current && git push origin feat/1-x", "git branch && git push", "git branch -vv; git push", "git worktree list; git push origin feat/1-x", "git commit -m 'fix branch naming' && git push", "cd x && git push origin feat/1-x", "git checkout -b feat/1-x origin/main && git push origin feat/1-x:feat/1-x");
   for (const [follows, blocked] of [["main", true], ["dev", false]]) {
     set("branch.dev.merge", `refs/heads/${follows}`);
     for (const command of ["git push", "git push origin", "git push -u origin dev", "git push origin feat/1-x dev"]) assert.equal(run({ ...push, tool_input: { command } }), blocked, `${command}: upstream, and dev follows ${follows}`);
