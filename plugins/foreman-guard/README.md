@@ -38,6 +38,8 @@ The third layer guards against mistakes. It isn't a lock, and it only works in s
 
 Type it as a message of its own: **"make a release"**, "yes, release it" or "ship the 1.2.0 release". It counts for one release and for two hours. Anything else you type takes it back.
 
+Your yes opens one door: `gh pr merge <number>` for the pull request into a release branch. Claude can't make a release any other way in such a repo, not with `gh release create` and not by pushing a tag. Let a workflow do that after the merge, or do it yourself. If merges aren't releases in your repo, leave the `release` list empty, and this layer stops nothing.
+
 ## One file holds the rules
 
 `.github/foreman.json`:
@@ -53,12 +55,12 @@ Type it as a message of its own: **"make a release"**, "yes, release it" or "shi
 }
 ```
 
-In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. An issue needs a summary line, a priority and a milestone. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
+In words: work goes into `dev`, only `dev` goes into `main`, and a merge into `main` is a release. Every change needs an issue, except to documents. An issue needs a summary line, a priority and a milestone. An issue with the label `epic` needs no other label. The [guide for Claude](skills/foreman-guard/SKILL.md) explains every key.
 
 ## What it runs and sends
 
 - **In every Claude Code session,** hooks start a small Node script: when you send a message, and before and after a command or a merge runs. In a repo without a rules file, the script ends right there.
-- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is an empty file in your computer's temp folder that stands for your yes.
+- **In a repo with rules,** it reads your message only to see whether it asks for a release, and the command to see whether it would make one. It keeps neither. If the checked-out branch has no rules file, it uses the one from the default branch, `dev` or `develop`, as last fetched. The one thing it writes is a small folder in your computer's temp folder that stands for your yes, with the id of the command that used it.
 - It uses the GitHub CLI with your own sign-in to look up where a pull request goes, and what a new issue or pull request misses.
 - **On GitHub,** the check reads the pull request, its issue and the rules, with the read-only token of the run.
 - Set-up adds two files to your repo and, with your yes, changes its branch rules.

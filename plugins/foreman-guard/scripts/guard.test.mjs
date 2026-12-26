@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -61,6 +61,12 @@ test("the rest is left alone", () => {
   ]) assert.equal(bash(s), null, s);
 });
 
+test("a repo that names no release branch", () => {
+  const none = { ...rules, release: [] };
+  for (const command of ["gh release create v1.0.0", "git push origin v1.0.0", "gh pr merge --squash", "gh pr merge 7 --squash"]) assert.equal(what("Bash", { command }, none), null, command);
+  assert.equal(what("mcp__github__push_files", { owner: "a", repo: "b" }, none), null);
+});
+
 test("files written through a connected tool", () => {
   const file = (branch) => whatIsIt("mcp__github__push_files", { owner: "a", repo: "b", branch });
   assert.deepEqual(file("main"), { file: true, repo: "a/b" });
@@ -111,6 +117,12 @@ test("issues", () => {
   assert.equal(issueProblems({ ...good, projectItems: undefined }, rules, { board: false }).length, 0);
   assert.deepEqual(issueProblems({ body: "", labels: [] }, { ...rules, issueNeeds: undefined }), []);
   assert.deepEqual(closes("Closes: #1 and resolves #2, see #3"), ["1", "2"]);
+});
+
+test("an epic needs no priority or size", () => {
+  const epic = { body: "> **TL;DR:** x", labels: [{ name: "epic" }], milestone: {}, projectItems: [{}] };
+  assert.deepEqual(issueProblems(epic, rules), []);
+  assert.equal(issueProblems({ ...epic, labels: [] }, rules).length, 1);
 });
 
 test("blocked until the owner asks, and again after the release", () => {
@@ -166,8 +178,55 @@ test("blocked until the owner asks, and again after the release", () => {
   assert.equal(from(deep), true, "from a subfolder");
   rmSync(join(root, ".github/foreman.json"));
   assert.equal(from(deep), true, "rules from the fetched dev");
+  // "stop" counts there too, although it doesn't sound like a release.
+  say("make a release");
+  say("stop");
+  assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true, "taken back on a branch without rules");
+  // The plugin and a project's own settings may both run the hook for one call.
+  say("make a release");
+  const once = { hook_event_name: "PreToolUse", tool_use_id: "toolu_1", ...call };
+  assert.equal(run(once), false);
+  assert.equal(run(once), false, "the same call, asked twice");
+  assert.equal(run({ ...once, tool_use_id: "toolu_2" }), true, "another call");
+  say("stop");
+  assert.equal(run(once), true, "taken back");
   writeFileSync(join(root, ".github/foreman.json"), "{");
   assert.equal(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }), false, "broken rules don't stop other work");
   assert.equal(run({ hook_event_name: "PreToolUse", ...call }), true);
+  rmSync(root, { recursive: true });
+});
+
+test("one yes lets one merge through, also when two start at the same moment", async () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-"));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github/foreman.json"), JSON.stringify(rules));
+  const run = (o) =>
+    new Promise((done) => {
+      const child = spawn(process.execPath, [fileURLToPath(new URL("guard.mjs", import.meta.url))], { env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+      let out = "";
+      child.stdout.on("data", (data) => (out += data));
+      child.on("close", () => done(!out.includes('"deny"')));
+      child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: "gh pr merge 999999999 --merge" }, ...o }));
+    });
+  for (let i = 0; i < 5; i++) {
+    const session_id = `race-${process.pid}-${i}`;
+    const merge = (tool_use_id) => run({ session_id, hook_event_name: "PreToolUse", tool_use_id });
+    await run({ session_id, hook_event_name: "UserPromptSubmit", prompt: "make a release" });
+    // Each call comes twice, as when the plugin and the project's settings both run the hook.
+    const [a, a2, b, b2] = await Promise.all(["toolu_a", "toolu_a", "toolu_b", "toolu_b"].map(merge));
+    assert.deepEqual([a, b], [a2, b2], "both copies of the hook agree");
+    assert.equal(a !== b, true, "exactly one of the two merges");
+    // What the other call does afterwards leaves this one's yes alone.
+    const [winner, loser] = a ? ["toolu_a", "toolu_b"] : ["toolu_b", "toolu_a"];
+    await run({ session_id, hook_event_name: "PostToolUse", tool_use_id: loser });
+    assert.equal(await merge(winner), true);
+    if (i === 0) {
+      rmSync(join(tmpdir(), `foreman-guard-${session_id}`, "yes"));
+      assert.equal(await merge(winner), false, "the merge that had the yes is through");
+    }
+    await run({ session_id, hook_event_name: "PostToolUse", tool_use_id: winner });
+    assert.equal(existsSync(join(tmpdir(), `foreman-guard-${session_id}`)), false, "nothing is left behind");
+    assert.equal(await merge(winner), false, "used up");
+  }
   rmSync(root, { recursive: true });
 });
