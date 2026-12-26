@@ -56,7 +56,7 @@ Type it as a message of its own. It counts for one release and for two hours, an
 |---|---|
 | `collect` | The branch that pull requests go into |
 | `promotions` | Which branch may take which: the target, then the source |
-| `release` | The branches whose merge reaches users |
+| `release` | The branches whose merge reaches users. If the list is empty, the stop in Claude Code is off, also for `gh release create` and tags |
 | `names` | Optional. Names you may use when you ask, as in "release my-app" |
 | `stacked` | Whether a pull request may go into the branch of another open one |
 | `issue` | Which changes need an issue: `always`, `except-docs` or `never` |
