@@ -131,21 +131,28 @@ Before you finish, check that no `<...>` is left in either file.
 
 Not every repo needs one, and only the owner knows who may contribute. So look, ask, and then write one or advise against it.
 
-1. **Look:** is there a `CONTRIBUTING.md` already, in the root, `.github/` or `docs/`, or a section in the README? If so, improve that one. Then see who the repo is for:
+1. **Look.** Is there a `CONTRIBUTING.md` in the root, `.github/` or `docs/`, on the branch you work on or the default branch, or a section in the README? If so, improve that one. Then ask GitHub which guide it shows, and who the repo is for:
 
    ```bash
-   gh repo view --json visibility,hasDiscussionsEnabled,defaultBranchRef
+   gh api graphql -F owner="{owner}" -F name="{repo}" --jq .data.repository -f query='
+     query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
+       visibility hasDiscussionsEnabled securityPolicyUrl contributingGuidelines { url } } }'
    ```
-2. **Ask who may contribute**, unless the user or the repo already says so. Tell them what you found ("the repo is public") and don't answer it for them: a public repo isn't always open to contributions, and a private one can have a large team.
+
+   A guide without a file here comes from the owner's `.github` repo and already covers this one. Ask before giving this repo its own, because it replaces the other.
+2. **Ask who may contribute**, unless the user or the repo already says so. Tell them what you found ("the repo is public") and don't answer it for them: a public repo isn't always open to contributions, and a private one can have a large team. In the same message, ask how soon they answer and who decides what gets merged, if the guide will say so.
 
 | Answer | What to write |
 |---|---|
 | Everyone | The whole guide: where to go, set-up, how to make a change, what to expect |
 | Everyone may report, only maintainers change code | Say so in the first sentence, so nobody writes a pull request for nothing. Keep the table and what to expect, drop the rest |
-| The team only | Set-up and how to make a change. Drop the public links |
-| Nobody for now, or a team that fits around one table | No file. Offer a line in the README instead |
+| The team only | Set-up and how to make a change. Drop the public links. For a handful of people who talk every day, a few lines in the README do the same; offer that first |
+| Nobody for now | No file. Offer a line in the README instead |
 
-3. **Copy `assets/CONTRIBUTING.md`** and keep only the parts that fit the answer. Take the branch, the commands and the links from the repo, and check that each one exists. A guide with a command that fails is worse than none. Drop the security row if there is no `SECURITY.md`.
+3. **Copy `assets/CONTRIBUTING.md`** to the root and keep only the parts that fit the answer.
+   - Take the branch, the commands and the links from the repo, and check that each one exists. A guide with a command that fails is worse than none.
+   - Reply time and who decides are the owner's promises. Without an answer, drop "What to expect".
+   - Link the security row to where the policy is: the file, or `securityPolicyUrl` if it comes from the owner's `.github` repo. Drop the row if there is none.
 4. **Link it** from the README, and check that no `<...>` is left.
 
 Leave out a code of conduct, a licence agreement for contributors, or rules on style unless the user asks. Each is a promise that someone has to keep.
