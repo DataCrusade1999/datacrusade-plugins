@@ -10,7 +10,7 @@ import { plugins } from "./plugins.mjs";
 
 const { GITHUB_REPOSITORY: repo = "DataCrusade1999/datacrusade-plugins", GITHUB_BASE_REF: base, GITHUB_EVENT_NAME: event, GITHUB_STEP_SUMMARY: target } = process.env;
 const url = `https://github.com/${repo}`;
-const cell = (text) => String(text).replace(/\s+/g, " ").replace(/\|/g, "\\|");
+const cell = (text) => String(text).replace(/\s+/g, " ").replace(/[\\|]/g, "\\$&");
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.map(cell).join(" | ")} |`)].join("\n");
 
 const CHECKS = {

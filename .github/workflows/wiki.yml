@@ -1,4 +1,4 @@
-# Publishes the pages in wiki/ to the repo's wiki when they reach main, so that the wiki describes what
+# Publishes the pages in wiki/ to the repo's wiki with each release, so that the wiki describes what
 # people can install. One way only: the folder wins, and an edit made on the website is replaced.
 # The wiki is a repo of its own, without branch rules, and GitHub doesn't sign what a workflow pushes there.
 name: Wiki
@@ -6,7 +6,6 @@ name: Wiki
 on:
   push:
     branches: [main]
-    paths: [wiki/**, scripts/wiki.sh, .github/workflows/wiki.yml]
   workflow_dispatch:
 
 permissions: {}

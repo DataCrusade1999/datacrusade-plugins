@@ -67,36 +67,99 @@ const request = (rules) => {
   );
 };
 
+/** Whether a message is nothing but what Claude Code sends by itself. Words around such a block are the owner's, and may take a yes back. */
+function automatic(prompt) {
+  let rest = prompt.trim();
+  if (/^\[SYSTEM NOTIFICATION/i.test(rest)) return true; // this kind has no end that could be told from words after it
+  for (let m, any = false; ; any = true) {
+    if (rest === "") return any;
+    m = /^<(task-notification|agent-message|cross-session-message|system-reminder)\b/i.exec(rest);
+    const end = m ? rest.indexOf(`</${m[1]}>`) : -1;
+    if (end < 0) return false;
+    rest = rest.slice(end + m[1].length + 3).trimStart();
+  }
+}
+
 /** true: the owner asks for a release. false: they said something else. null: nobody typed this. */
 export function wantsRelease(prompt, rules) {
-  if (/<(task-notification|agent-message|cross-session-message|system-reminder)\b|\[SYSTEM NOTIFICATION/i.test(prompt)) return null;
+  if (automatic(prompt)) return null;
   return request(rules).test(prompt.replace(/<(ide_\w+)>[^]*?<\/\1>/g, " ").replace(/’/g, "'").replace(/[ \t]+/g, " ").trim().toLowerCase());
 }
 
 // ---------------------------------------------------------------- What a command does
 
-/** Read with quotes, backslashes and backticks taken out, so that they can't hide a word. */
-function looksLikeRelease(command, rules) {
-  const branches = ["\\b\\B", ...rules.release.map(escape)].join("|"); // \b\B matches nothing
-  return [
-    /\bpr\s[^\n]*\bmerge\b/,
-    /\brelease\s+(?:-\S+\s+(?:[^\s-]\S*\s+)?)*(create|edit|delete|upload)\b/,
-    /(\bapi\b|https?:)[^]*\/merges?(?![\w.-])/,
-    /(?=[^]*(\bapi\b|graphql|octokit))[^]*(\b(merge|update)(PullRequest|Branch)\b|\b(enablePullRequestAutoMerge|enqueuePullRequest|createRelease|updateRefs?|createRef|createCommitOnBranch)\b)/i,
-    /(?=[^]*(\s-X|\s--method|\s-[fF]|\s--(raw-)?field|\s--input))[^]*(\/releases\b|\/git\/refs\b)/,
-    new RegExp(String.raw`\bpush\b[^\n;&|]*([\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|refs/tags|\sv\d|--v\d)`),
-  ].some((r) => r.test(command.replace(/[`\\]\r?\n|["'`^\\]/g, "")));
+// A hook that runs out of time lets the command through, so everything here goes over the command once: no pattern may
+// start again at every word of a long one.
+
+/** Without quotes, backslashes and backticks, so that they can't hide a word. */
+const plain = (command) => command.replace(/[`\\]\r?\n|["'`^\\]/g, "");
+
+/** Whether `then` comes somewhere after the first `first`. */
+const follows = (text, first, then) => {
+  const m = first.exec(text);
+  return m !== null && then.test(text.slice(m.index + m[0].length));
+};
+
+/** `release create` and the like, also with flags in between, which may have a value. */
+function changesRelease(text) {
+  const words = text.split(/\s+/);
+  const verb = /^(create|edit|delete|upload)\b/;
+  for (let i = 0; i < words.length; i++) {
+    if (!/\brelease$/.test(words[i])) continue;
+    while (words[i + 1]?.startsWith("-")) {
+      i++;
+      if (verb.test(words[i + 1])) return true;
+      if (words[i + 1] && !words[i + 1].startsWith("-")) i++;
+    }
+    if (verb.test(words[i + 1])) return true;
+  }
+  return false;
 }
 
-/** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
-export function openPush(command) {
-  const plain = command.replace(/[`\\]\r?\n|["'`^\\]/g, "");
-  const pushes = [...plain.matchAll(/\bgit(?:\.exe)?(?:\s+-[cC]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*\s+push\b([^\n;&|)]*)/g)];
-  return pushes.some((m) => {
-    const words = m[1].replace(/\d*>\S*/g, " ").trim().split(/\s+/).filter((w) => w && !w.startsWith("-"));
-    return words.length < 2 || words.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w));
-  });
+function looksLikeRelease(command, rules) {
+  const text = plain(command);
+  const has = (r) => r.test(text);
+  const branches = ["\\b\\B", ...rules.release.map(escape)].join("|"); // \b\B matches nothing
+  const target = new RegExp(String.raw`[\s:+/](${branches})(?![\w./-])|--tags|--follow-tags|--mirror|--all|--branches|refs/tags|\sv\d|--v\d`);
+  return (
+    text.split("\n").some((line) => follows(line, /\bpr\s/, /\bmerge\b/)) ||
+    changesRelease(text) ||
+    follows(text, /\bapi\b|https?:/, /\/merges?(?![\w.-])/) ||
+    (has(/\bapi\b|graphql|octokit/i) && has(/\b(merge|update)(PullRequest|Branch)\b|\b(enablePullRequestAutoMerge|enqueuePullRequest|createRelease|updateRefs?|createRef|createCommitOnBranch)\b/i)) ||
+    (has(/\s-X|\s--method|\s-[fF]|\s--(raw-)?field|\s--input/) && has(/\/releases\b|\/git\/refs\b/)) ||
+    text.split(/[\n;&|]/).some((part) => follows(part, /\bpush\b/, target))
+  );
 }
+
+/** What each `git push` in a command names: the remote, then the branches. */
+function pushes(command) {
+  // Read three times: as it is, then with a quoted path such as "my folder" as one word, inside other quotes or on its own.
+  const joined = (quoted) => command.replace(quoted, (text) => text.replace(/[\s;&|()]/g, "_"));
+  return [command, joined(/"[^"']*"|'[^"']*'|[`\\] /g), joined(/"[^"]*"|'[^']*'/g)].flatMap((text) => plain(text).replace(/(^|\s)\{|\}(?=\s|$)/g, " ").split(/[\n;&|()]/).map(pushed)).filter(Boolean);
+}
+
+function pushed(part) {
+  // Without redirects, also PowerShell's *>, because a file isn't a branch.
+  const words = part.replace(/(?:(?<!\S)\*|(?<!\d)\d*)[<>]+\s*\S*/g, " ").trim().split(/\s+/);
+  for (let i = 0; i < words.length; i++) {
+    if (!/(\bgit|git\.exe)$/i.test(words[i])) continue; // a path on Windows has lost its backslashes here
+    while (words[i + 1]?.startsWith("-")) {
+      i++;
+      if (/^(-[cC]|--(git-dir|work-tree|namespace|config-env|attr-source))$/.test(words[i]) && !words[i + 1]?.startsWith("-")) i++; // its value
+    }
+    if (words[i + 1] !== "push") continue;
+    const comment = words.findIndex((w, at) => at > i && w.startsWith("#"));
+    const rest = words.slice(i + 2, comment < 0 ? undefined : comment);
+    return rest.filter((w, at) => !w.startsWith("-") && !/^(-o|--(push-option|repo|receive-pack|exec))$/.test(rest[at - 1]));
+  }
+  return null;
+}
+
+/** Whether a name stands for the checked-out branch, or for one that can't be read here, such as $BRANCH. */
+const unread = (ref) => /^\+?(HEAD|@)$/.test(ref) || ref.includes("$");
+
+/** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
+export const openPush = (command) => pushes(command).some((names) => names.length < 2 || names.slice(1).some(unread));
 
 /** Whether a command goes to another branch or folder first, so that the checked-out branch can't be known before it runs. */
 const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR/.test(command);
@@ -137,8 +200,10 @@ export function closes(body, repo = "") {
 /** Dependabot and Renovate file no issues. Any other bot has to. */
 const updates = (pr) => pr.author?.is_bot && /^(app\/)?(dependabot|renovate)(\[bot\])?$/.test(pr.author.login);
 
-/** `openBranches`: the branches of the other open pull requests, which a stacked one can go into. */
+/** `openBranches`: branches of other open pull requests, which a stacked one can go into. */
 export function pullRequestProblems(pr, openBranches, rules, repo) {
+  // The way back down, which brings an urgent fix from a release branch to where it is missing.
+  if (rules.promotions[pr.headRefName] === pr.baseRefName && !pr.isCrossRepository) return [];
   const from = rules.promotions[pr.baseRefName];
   if (from) return pr.headRefName === from && !pr.isCrossRepository ? [] : [`Only \`${from}\` goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`.`];
   const problems = [];
@@ -146,11 +211,11 @@ export function pullRequestProblems(pr, openBranches, rules, repo) {
     problems.push(`It goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`${rules.stacked ? ", or to the branch of an open pull request if it is stacked on one" : ""}.`);
   }
   const docs = (rules.docs ?? []).map(glob);
-  if (rules.issue === "never" || updates(pr)) return problems;
+  if (updates(pr)) return problems;
   // GitHub lists only the first files of a large pull request. Then nobody knows about the rest.
   if (rules.issue === "except-docs" && pr.files.length && pr.files.length === pr.changedFiles && pr.files.every((f) => docs.some((d) => d.test(f.path)))) return problems;
   const issues = closes(pr.body, repo);
-  if (!issues.length) problems.push("It closes no issue. Add a line such as `Closes #12` to the description, and file the issue first if there is none.");
+  if (!issues.length && rules.issue !== "never") problems.push("It closes no issue. Add a line such as `Closes #12` to the description, and file the issue first if there is none.");
   if (rules.branch && !pr.isCrossRepository) {
     const name = pr.headRefName.match(new RegExp(rules.branch));
     if (!name) problems.push(`The branch \`${pr.headRefName}\` doesn't follow the naming rule \`${rules.branch}\`.`);
@@ -163,7 +228,8 @@ export function pullRequestProblems(pr, openBranches, rules, repo) {
 export function issueProblems(issue, rules, { board = true } = {}) {
   const needs = rules.issueNeeds ?? {};
   const problems = [];
-  if (needs.tldr && !/^\s*> \*\*TL;DR:\*\* \S/.test(issue.body)) problems.push("has no `> **TL;DR:**` line at the top");
+  // GitHub writes a form's field as a heading with the answer below it.
+  if (needs.tldr && !/^\s*(?:> \*\*TL;DR:\*\* \S|### TL;DR\r?\n\s*(?!_No response_|### )\S)/.test(issue.body)) problems.push("has no TL;DR at the top: a line that starts with `> **TL;DR:**`, or the `TL;DR` field of an issue form");
   // An epic only groups the work: its issues carry the labels.
   const epic = issue.labels.some((l) => /^epic$/i.test(l.name));
   for (const label of epic ? [] : (needs.labels ?? [])) if (!issue.labels.some((l) => new RegExp(label).test(l.name))) problems.push(`has no label like \`${label}\``);
@@ -175,7 +241,7 @@ export function issueProblems(issue, rules, { board = true } = {}) {
 /** Everything that is wrong with a pull request and the issues it closes. */
 export function look(pr, repo, rules, options) {
   const data = JSON.parse(gh("pr", "view", pr, "-R", repo, "--json", "baseRefName,headRefName,isCrossRepository,author,body,files,changedFiles"));
-  const open = JSON.parse(gh("pr", "list", "-R", repo, "--state", "open", "--limit", "200", "--json", "headRefName")).map((p) => p.headRefName);
+  const open = JSON.parse(gh("pr", "list", "-R", repo, "--state", "open", "--head", data.baseRefName, "--json", "headRefName")).map((p) => p.headRefName);
   const problems = pullRequestProblems(data, open, rules, repo);
   if (!rules.promotions[data.baseRefName]) for (const n of new Set(closes(data.body, repo))) problems.push(...lookAtIssue(n, repo, rules, options));
   return problems;
@@ -253,6 +319,41 @@ const remotes = (dir) =>
     .sort((a, b) => (b[1] === "origin") - (a[1] === "origin"))
     .map((m) => m[2].toLowerCase());
 
+/** Whether a push in this command, from this folder, can reach a release branch. */
+function reachesRelease(dir, rules, command) {
+  const short = (ref) => ref.replace(/^\+?(refs\/heads\/)?/, "");
+  const release = (ref) => rules.release.includes(short(ref));
+  const branch = git(dir, "branch", "--show-current");
+  const settings = git(dir, "config", "--get-regexp", "^(push\\.default|branch\\..*\\.merge|remote\\..*\\.(push|mirror))$")
+    .split("\n")
+    .map((line) => [line.split(" ", 1)[0], line.slice(line.indexOf(" ") + 1)])
+    .filter(([key, value]) => !(key.endsWith(".mirror") && /^(false|no|off|0)$/i.test(value)));
+  const mode = settings.findLast(([key]) => key === "push.default")?.[1];
+  // "upstream", once called "tracking", sends a branch to the one it follows, whatever that is called.
+  const upstream = /^(upstream|tracking)$/.test(mode);
+  const following = new Set(upstream ? settings.filter(([key, value]) => key.startsWith("branch.") && release(value)).map(([key]) => key.slice(7, -6)) : []);
+  // The command may change these settings before it pushes.
+  const changes = /push\.default|remote\.[\w-]+\.(push|mirror)\b/i.test(command) || (upstream && /\bgit(\.exe)?\s+(-\S+\s+([^\s-]\S*\s+)?){0,3}(checkout\b|switch\b|worktree\s+add\b|branch\s+(?![\s&|;]|--?(show|list|all|remotes|merged|no-|contains|verbose|delete|[alrvd]+\b)))|\.merge\b/i.test(command));
+  // Each push: the remote, then the branches.
+  return pushes(command).some(([to, ...refs]) => {
+    const own = settings.filter(([key]) => (to ? [`remote.${to}.push`, `remote.${to}.mirror`].includes(key) : key.startsWith("remote.")));
+    if (!refs.length) return changes || release(branch) || following.has(branch) || mode === "matching" || own.length > 0; // the last two can send any number of branches
+    return refs.some((ref) => {
+      if (unread(ref)) return release(branch); // HEAD goes to the branch of the same name, whatever the settings say
+      if (/^\+?:$/.test(ref)) return true; // every branch that the remote has too
+      if (ref.includes("*")) {
+        const target = new RegExp(`^${ref.replace(/^\+/, "").split(":").at(-1).split("*").map(escape).join(".*")}$`); // in git, a * goes across slashes
+        return rules.release.some((b) => target.test(b) || target.test(`refs/heads/${b}`));
+      }
+      if (ref.includes(":")) return false; // whatIsIt looked at these
+      return changes || following.has(short(ref)) || own.some(([, value]) => {
+        const [from, target] = value.split(":");
+        return target !== undefined && release(target) && (from.includes("*") || short(from) === short(ref));
+      });
+    });
+  });
+}
+
 /** After `gh issue create` or `gh pr create`: tells Claude what the new one misses. */
 function afterCreate(input, repo, rules) {
   if (!repo || !/\b(issue|pr)\s+create\b/.test(String(input.tool_input?.command ?? ""))) return;
@@ -312,9 +413,9 @@ function hook() {
   const elsewhere = (repos) => ours.length && repos.length && !repos.some((repo) => ours.includes(repo));
   const command = String(input.tool_input?.command ?? "");
   const it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
-  if (!it && before && rules.release.length && openPush(command)) {
-    if (moves(command) || (rules.release.includes(git(cwd, "branch", "--show-current")) && !elsewhere(remotes(cwd))))
-      deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. Nothing is pushed there directly.`);
+  if (!it && before && rules.release.length) {
+    if (pushes(command).length && ((openPush(command) && moves(command)) || (reachesRelease(cwd, rules, command) && !elsewhere(remotes(cwd)))))
+      deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. If it does name one, git's settings here send that to a release branch: say where it goes, as in \`git push origin feat/12-search:feat/12-search\`. Nothing is pushed to a release branch directly.`);
     return;
   }
   if (!it) {

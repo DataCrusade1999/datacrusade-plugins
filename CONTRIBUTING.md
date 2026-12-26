@@ -32,4 +32,6 @@ npm ci --prefix .github/lint                                # once, for the next
 .github/lint/node_modules/.bin/markdownlint-cli2            # Markdown
 ```
 
+Claude Code runs Foreman Guard in this repo from `.claude/settings.json`, with or without the plugin. So it needs Node.js 20 or later here, and turning the plugin off in `/plugin` doesn't stop it.
+
 The steps for adding, testing and submitting a plugin are in [docs/publishing.md](docs/publishing.md).

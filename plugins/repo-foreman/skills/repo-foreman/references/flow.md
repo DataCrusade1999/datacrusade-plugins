@@ -47,7 +47,7 @@ Work collects on one branch (often `dev`), may pass a test stage (`stage`), and 
 
 In the second case, `closingIssuesReferences` stays empty, which is no mistake. With squash merges, the text only reaches the commit if the repo uses the pull request's body for it: `gh api "repos/{owner}/{repo}" --jq .squash_merge_commit_message` should say `PR_BODY`. If it says something else, or pull requests into `dev` use merge commits, list the `Closes` lines in the promotion pull request. Don't close the issue by hand at the merge into `dev`: agree with the user what "done" means and keep to that.
 
-**Mark what is merged but not released**, or it looks like work that nobody has started. Use the board's "Ready to release" status, or a `ready to release` label without a board. Leave these issues out when you recommend what to do next or look for stalled work, and count what they block as free to start. To find them, look for their numbers in the merged work: `git log --format=%B origin/main..origin/dev`.
+**Mark what is merged but not released**, or it looks like work that nobody has started. Use the board's "Ready to release" status, or a `ready to release` label without a board. Leave these issues out when you recommend what to do next or look for stalled work, and don't count them as blockers: what waits only for them can start. To find them, look for their numbers in the merged work: `git log --format=%B origin/main..origin/dev`. If the commits don't carry the pull requests' text, read the pull requests: `gh pr list --state merged --base dev --limit 100 --json number,title,body,mergedAt`, as far back as the last promotion.
 
 **A promotion** moves one step at a time and carries everything on the branch:
 
@@ -58,7 +58,7 @@ In the second case, `closingIssuesReferences` stays empty, which is no mistake. 
 - If one change isn't ready, revert it on `dev` or wait. Picking single commits past it makes the branches drift apart. A reverted change still carries its `Closes #57`, so reopen that issue after the promotion.
 - Afterwards, check that the issues it shipped are closed and their cards say Done.
 
-**An urgent fix** takes the normal road if everything on `dev` can ship. If not, branch off `main`, open the pull request into `main`, and bring the fix down right after: a pull request from `main` into `stage`, then `stage` into `dev`, each merged with a merge commit so the histories stay the same. Otherwise the next promotion brings the bug back. If the repo's rules only let `dev` into `main`, ask the owner instead of working around them.
+**An urgent fix** takes the normal road if everything on `dev` can ship. If not, branch off `main`, open the pull request into `main`, and bring the fix down right after: a pull request from `main` into `stage`, then `stage` into `dev`, or from `main` straight into `dev` if there is no `stage`, each merged with a merge commit so the histories stay the same. Otherwise the next promotion brings the bug back. If the repo's rules only let `dev` into `main`, ask the owner instead of working around them.
 
 ## 3. Stacked pull requests
 
@@ -76,4 +76,4 @@ Stack only when the next piece needs code that is still in review. Two pieces th
    ```
 
    Then check that `gh pr diff <n> --name-only` lists only your files. Force-push only your own branch, and say so if someone else works on it. If the push is refused because the remote has commits you don't, stop and look at them.
-4. **Whenever a lower branch is rewritten, move the ones above it too**, from the bottom up. Note the lower branch's last commit before you start, because that is the cut: `git rebase --onto feat/58-progress-bar <its-old-last-commit> feat/59-cancel-button`. The base of that pull request stays the lower branch.
+4. **Whenever a lower branch is rewritten, move the ones above it too**, from the bottom up. Note the lower branch's last commit before you start, because that is the cut: `git rebase --onto feat/58-progress-bar <its-old-last-commit> feat/59-cancel-button`. Push each one as in step 3 before you go on to the next. The base of that pull request stays the lower branch.

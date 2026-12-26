@@ -26,7 +26,7 @@
 | "hook failed" after each command, but nothing is blocked | Node.js is missing. The repo has no rules, or this is Windows without Git Bash, where nothing holds the rules in Claude Code | Install Node.js. Without rules, you can also ignore it |
 | "This would release to users" | Nobody asked for a release in this session | Answer "make a release", as a message of its own |
 | It still blocks after your yes | You typed something else since, or two hours went by | Say it again |
-| "happens in one way only" | The command does more than one thing, or only mentions a merge | Let Claude run the merge by itself |
+| "happens in one way only" | The command does more than one thing, or only mentions a merge | Let Claude run the merge by itself. If the command only mentions one, as in a pull request's description, let Claude put the text in a file and pass that |
 | The check fails, and you fixed the issue | The check runs again only when the pull request changes | Run it again from the pull request's **Checks** tab |
 | Every pull request waits for `working rules` | The check is required, but its workflow isn't on that branch | Add the workflow there, or take the check out of the branch rules |
 
