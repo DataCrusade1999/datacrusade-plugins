@@ -1,0 +1,35 @@
+# Publishes the pages in wiki/ to the repo's wiki when they reach main, so that the wiki describes what
+# people can install. One way only: the folder wins, and an edit made on the website is replaced.
+# The wiki is a repo of its own, without branch rules, and GitHub doesn't sign what a workflow pushes there.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: [wiki/**, scripts/wiki.sh, .github/workflows/wiki.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: wiki
+
+jobs:
+  publish:
+    name: wiki (publish)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # push to the wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKI: ${{ github.server_url }}/${{ github.repository }}.wiki.git
+          PAGES: ${{ github.server_url }}/${{ github.repository }}/wiki
+        run: |
+          gh auth setup-git
+          bash scripts/wiki.sh

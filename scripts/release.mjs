@@ -5,7 +5,7 @@
 // Releases are immutable, so each one is made as a draft, filled, and only then published.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, copyFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { git, plugins } from "./plugins.mjs";
+import { git, notes, plugins } from "./plugins.mjs";
 
 const [, , step, bundle] = process.argv;
 const fresh = plugins().filter((p) => p.isNew);
@@ -30,11 +30,10 @@ if (step === "pack") {
     if (draft === "true") gh("release", "delete", p.tag, "--yes");
 
     copyFileSync(bundle, `dist/${p.archive}.sigstore.json`);
-    const changes = git("log", "--no-merges", "--full-history", "--format=- %s (%h)", p.last ? `${p.last}..HEAD` : "HEAD", "--", p.dir);
     writeFileSync("dist/notes.md", `## What changed
 
-${changes}
-
+${notes(p.dir, p.version)}
+${p.last ? `\n[Every commit in this repo since the last release](https://github.com/${repo}/compare/${p.last}...${p.tag})\n` : ""}
 ## Get it
 
 In Claude Code:

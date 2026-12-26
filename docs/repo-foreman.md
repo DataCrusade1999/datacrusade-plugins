@@ -38,6 +38,7 @@ It works through the [GitHub CLI](https://cli.github.com), version 2.97 or later
 | Set up a new repo | "Set up labels, milestones and a board for this repo" |
 | Decide who may do what | "Set this repo up. Who should be able to do what?" |
 | Choose how history looks | "Should we squash or rebase?" |
+| Get rid of old branches | "Should merged branches be deleted here?" |
 | Agree on how you work | "Agree on working rules for this repo" |
 | Prepare a release | "Is dev ready to go to main?" |
 | Welcome helpers | "Do we need a contributing guide?" |
@@ -75,6 +76,8 @@ It also asks what you want to see when you look back in a year:
 | Every step, in one straight line | Rebase |
 | Every step, and which ones belonged together | Merge commits |
 | The same, with every change tested on top of the last | Semi-linear |
+
+And it asks what happens to a branch once it is merged: deleted on GitHub and on your computer, on GitHub only, or kept. It deletes a local branch only if all of it was merged.
 
 Making a repo public or private stays your own click.
 

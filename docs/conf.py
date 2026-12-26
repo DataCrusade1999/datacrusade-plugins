@@ -50,6 +50,7 @@ getting-started
 repo-foreman
 foreman-guard
 preview
+versioning
 ```
 
 ```{toctree}

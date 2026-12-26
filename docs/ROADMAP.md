@@ -6,8 +6,8 @@ The [board](https://github.com/users/DataCrusade1999/projects/7) is the live vie
 
 | Milestone | What it covers |
 |---|---|
-| [A hub people can trust](https://github.com/DataCrusade1999/datacrusade-plugins/milestone/1) | Protected branches, reviews, signed releases, a front page and docs that show the way |
-| [Repo Foreman 1.1](https://github.com/DataCrusade1999/datacrusade-plugins/milestone/2) | Security policy, contributing guide, staged releases, a board that stays true, and Foreman Guard to make rules hold |
+| [A hub people can trust](https://github.com/DataCrusade1999/datacrusade-plugins/milestone/1) | Protected branches, reviews, signed releases with notes for people, a versioning policy, a front page, docs, and a wiki that is published from this repo |
+| [Repo Foreman 1.1](https://github.com/DataCrusade1999/datacrusade-plugins/milestone/2) | Set-up that starts with an interview, security policy, contributing guide, staged releases, a board that stays true, and Foreman Guard to make rules hold |
 
 Inside a milestone, blocked-by links come first, then priority. An issue labelled `needs decision` waits for the maintainer.
 
@@ -27,6 +27,8 @@ Inside a milestone, blocked-by links come first, then priority. An issue labelle
 |---|---|---|
 | 2026-12-26 | `main` stays the default branch, and work collects on `dev` | Claude Code and Anthropic's directory install from the default branch |
 | 2026-12-26 | The preview is the `dev` branch, not a set of downloads | One command to get it, one to leave, and nothing that goes stale |
+| 2026-12-26 | Each plugin has its own version, and the hub has none | An update of one plugin says nothing about the others |
+| 2026-12-26 | The wiki is written in this repo and published from `main` | Its pages get the same review, and describe what people can install |
 | 2026-12-26 | Enforcement is a plugin of its own | Not everyone who wants issues written wants rules enforced |
 
 ## Left out on purpose

@@ -25,8 +25,13 @@
             "args": [
               "${CLAUDE_PROJECT_DIR}/plugins/foreman-guard/scripts/guard.mjs"
             ],
-            "timeout": 30,
-            "onFailure": "block"
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/plugins/foreman-guard/scripts/without-node.sh\"",
+            "shell": "bash",
+            "timeout": 30
           }
         ]
       }

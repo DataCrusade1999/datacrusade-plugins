@@ -13,7 +13,7 @@ Say what you found, which plugin and version, the steps to reproduce it, and wha
 One person maintains this repo.
 
 - You get a first answer within 7 days, and news until the problem is fixed or closed.
-- A fix ships as a new version of the plugin. Only the latest version of each plugin gets fixes.
+- A fix ships as a new version of the plugin. Only the latest version of each plugin gets fixes. [How versions work](docs/versioning.md).
 - The fix is published as a security advisory that credits you, unless you'd rather not be named.
 - There is no bug bounty.
 

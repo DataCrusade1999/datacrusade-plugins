@@ -1,6 +1,6 @@
 # Get started
 
-You need [Claude Code](https://code.claude.com/docs). Each plugin's page says if it needs anything else.
+The plugins work on macOS, Linux and Windows. You need [Claude Code](https://code.claude.com/docs). Each plugin's page says if it needs anything else.
 
 ## 1. Add the marketplace
 
@@ -35,6 +35,8 @@ Claude sees that a plugin fits and uses it. To pick one yourself, call it by nam
 ```
 
 To get updates by themselves, open `/plugin`, go to **Marketplaces**, choose this one and turn on auto-update.
+
+[Versions](versioning.md) explains what a new number means for you.
 
 ## Remove it
 

@@ -76,6 +76,7 @@ Makes a repo's working rules hold, on GitHub and in Claude Code.
 | 🔏 **Signed** | Every commit is signed, and each new release carries a record of how it was built |
 | 🔍 **Checked and reviewed** | A change gets in once its checks pass and every finding of its review has an answer |
 | 📖 **Open about itself** | Each plugin's README says what it runs, sends and reads. No tracking |
+| 🔢 **Versioned** | [The number tells you](docs/versioning.md) if an update needs something from you, and a changelog says what is new |
 | ✋ **Released by a person** | Nothing reaches you until the maintainer says so |
 
 [How it works, and what it can't promise](docs/safety.md)

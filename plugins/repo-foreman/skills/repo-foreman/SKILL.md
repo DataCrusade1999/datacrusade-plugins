@@ -125,7 +125,7 @@ If work passes through more than one branch on its way to users (`dev`, `stage`,
 | Decline | Doesn't hold up, or is a matter of taste you'd advise against | Reply with the evidence or the reason |
 
    A reviewer's severity label is a hint, not a verdict. A bug with real impact that the PR introduces blocks the merge, whatever its size. Put small follow-ups from one PR into one issue with a checklist, so the backlog doesn't fill with crumbs.
-6. **Merge** only with permission from the user or the repo's written rules. In a repo with staged releases, a merge into the branch users get is a release and needs its own yes, unless those rules say otherwise. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime.
+6. **Merge** only with permission from the user or the repo's written rules. In a repo with staged releases, a merge into the branch users get is a release and needs its own yes, unless those rules say otherwise. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --match-head-commit <full-sha>` refuses to merge if someone pushed in the meantime. Afterwards, do with the branch what the repo's rules say; without a rule, delete nothing. `references/access-and-history.md`, section 4, has the safe way.
 7. **Keep the card true.** Whoever does the work moves the card, at the moment it changes:
 
    | Now | Status |

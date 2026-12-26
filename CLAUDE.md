@@ -16,7 +16,7 @@ A marketplace of Claude Code plugins, one folder each under `plugins/`. `docs/pu
 
 No pull request merges without a review of its last commit, Dependabot's included.
 
-1. Wait until the checks pass, then comment `@coderabbitai review` and `@codex review`, unless they already reviewed this commit. CodeRabbit looks at a pull request by itself only once, when it opens. "Review skipped" means it is waiting to be asked.
+1. Wait until the checks pass, then comment `@coderabbitai review` and `@codex review`, unless they already reviewed this commit. CodeRabbit starts nothing by itself while this repo has fewer than 10 stars. "Review skipped" means it is waiting to be asked.
    - It gives this repo about one free review an hour. "Review limit reached" names the wait. Wait it out for a release, and for other pull requests go on with step 2.
    - In a stack, spend its review on the riskiest pull request, not on the first one.
 2. If neither has reviewed it after 15 minutes, or both say they are out of quota, run `/code-review medium <n> --comment`. Its findings go on the pull request like the bots' do. If it finds nothing, say so in a comment with the commit it read. A failed or refused run is not a review.
@@ -37,7 +37,7 @@ No pull request merges without a review of its last commit, Dependabot's include
 - **The owner approves every release, each time.** Before asking, open the pull request from `dev` into `main`, have it reviewed like any other, and show the plugins with their old and new versions, what changed for people, and what was put off. Earlier approvals don't count for the next release.
 - Foreman Guard, from `plugins/foreman-guard`, holds the rules in `.github/foreman.json`. On GitHub it is the `working rules` check on every pull request. In Claude Code it blocks a merge into `main` until the owner has typed something like "make a release" as a message of its own. Anything else they type takes that back, and one yes is good for one release, so merge in the same turn. Merges work in one form only: `gh pr merge <number> ...` as a command of its own. The hook only runs in sessions started in this repo, so in any other session keep the rule by hand. Never work around it, and change it only when the owner asks.
 - Everything short of a release can go ahead: a pull request into `dev` merges once the checks pass and its review is settled.
-- Each plugin has its own [semantic version](https://semver.org). `docs/publishing.md` says which number to raise.
+- Each plugin has its own [semantic version](https://semver.org). `docs/versioning.md` is the policy and says which number to raise. Its section in `CHANGELOG.md` becomes the release notes.
 
 ## Rules
 

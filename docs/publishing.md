@@ -9,6 +9,7 @@ plugins/<name>/
 ├── .claude-plugin/plugin.json   name, displayName, version, description, author
 ├── .claude-plugin/icon.png      square PNG, 512 to 2048 px, under 2 MB
 ├── README.md                    becomes the listing in Anthropic's directory
+├── CHANGELOG.md                 what changed for people, a section per version
 ├── LICENSE
 ├── PRIVACY.md                  what it reads, sends and keeps; set as privacyPolicyUrl in plugin.json
 ├── skills/<skill>/SKILL.md      for a skill
@@ -51,15 +52,11 @@ claude --plugin-dir plugins/<name>
 
 3. Open a pull request from `dev` into `main`, and merge it with a merge commit.
 
-Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release, with the plugin as an archive and a signed record of where it was built. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there.
+Then the workflow tags each new version (`<name>--v1.0.0`) and creates its GitHub release, with the plugin as an archive and a signed record of where it was built. People can install or update it, and Anthropic's directory picks it up if the plugin is listed there. Another workflow brings the wiki in line with the folder `wiki/`.
 
-**Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget. Each plugin has its own version, and the biggest change since its last release decides which number goes up:
+**Say what changed in `CHANGELOG.md`,** under `## <version>`. That section, up to the next version, becomes the release notes, so write it for someone who decides whether to update: what is new, what works differently, and whether they have to do something. Don't paste commit messages. If a known security hole was fixed, name it. The checks fail when the section is missing.
 
-| Raise | When | Example |
-|---|---|---|
-| Major, `2.0.0` | People have to change something, or it now does something they didn't agree to before | A command is renamed or removed; it needs a new permission or sends data somewhere new |
-| Minor, `1.1.0` | It can do something new, and everything else still works | A new kind of template |
-| Patch, `1.0.1` | It does the same thing better | A fix, clearer wording, a new icon |
+**Raise `version` in `plugin.json` once per release.** Without a new number, people keep the old copy. The checks compare each plugin with its last release and fail if you forget. [Versions](versioning.md) is the policy: the biggest change since the last release decides which number goes up.
 
 ## 4. Submit it to Anthropic's directory, once per plugin
 
