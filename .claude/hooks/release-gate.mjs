@@ -13,7 +13,7 @@
 // It guards against a mistake, not against someone who wants to get past it: it can't see a script's contents or a
 // click in a browser. The branch rules on GitHub hold in every case, but they can't know what the owner said.
 import { execFileSync } from "node:child_process";
-import { realpathSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,7 @@ const HOURS = 2;
 // The whole message has to be the request: "yes, make the 1.1.0 release now". A list or a story that has these
 // words in it is not one.
 const VERSION = String.raw`v?\d+(?:\.\d+)+`;
-const PLUGIN = String.raw`[a-z0-9]+(?:-[a-z0-9]+)+`;
+const PLUGIN = `(?:${readdirSync(new URL("../../plugins", import.meta.url)).join("|")})`;
 const REQUEST = new RegExp(
   String.raw`^(?:(?:ok|okay|yes|yep|sure|great|perfect|lgtm|looks good|approved|please|now|and|then|go ahead|you can|let's)[ ,:.!]+)*` +
     String.raw`(?:(?:make|cut|do|ship|publish|create|approve|go ahead with) (?:(?:a|the|this|that|another|new|next|${PLUGIN}|${VERSION}) )*release` +
@@ -36,7 +36,7 @@ const REQUEST = new RegExp(
 /** true: the owner asks for a release. false: they said something else. null: nobody typed this. */
 export function wantsRelease(prompt) {
   if (/<(task-notification|agent-message|cross-session-message|system-reminder)\b|\[SYSTEM NOTIFICATION/i.test(prompt)) return null;
-  return REQUEST.test(prompt.replace(/’/g, "'").replace(/[ \t]+/g, " ").trim().toLowerCase());
+  return REQUEST.test(prompt.replace(/<(ide_\w+)>[^]*?<\/\1>/g, " ").replace(/’/g, "'").replace(/[ \t]+/g, " ").trim().toLowerCase());
 }
 
 // Read with quotes, backslashes and backticks taken out, so that they can't hide a word.
@@ -46,14 +46,17 @@ const RELEASES = [
   /\/merges?\b/,
   /\b(merge|update)(PullRequest|Branch)\b|\b(enablePullRequestAutoMerge|enqueuePullRequest|createRelease|updateRefs?|createRef|createCommitOnBranch)\b/i,
   /(?=[^]*(\s-X|\s--method|\s-[fF]|\s--(raw-)?field|\s--input))[^]*(\/releases\b|\/git\/refs\b)/,
-  /\bpush\b[^\n;&|]*([\s:+/]main(?![\w./-])|--tags|--mirror|--all|refs\/tags|--v\d)/,
+  /\bpush\b[^\n;&|]*([\s:+/]main(?![\w./-])|--tags|--follow-tags|--mirror|--all|refs\/tags|--v\d)/,
 ];
-const looksLikeRelease = (command) => RELEASES.some((r) => r.test(command.replace(/["'`^]|\\\r?\n|\\/g, "")));
+const looksLikeRelease = (command) => RELEASES.some((r) => r.test(command.replace(/[`\\]\r?\n|["'`^\\]/g, "")));
 
 /** The pull request that `gh pr merge <number> ...` merges, if that is the whole command. */
 export function soleMerge(command) {
   const m = command.trim().match(/^gh pr merge (\d+)((?: +-[\w-]+(?:[ =][\w./:-]+)?)*)$/);
-  return m && { pr: m[1], repo: m[2].match(/ (?:-R|--repo)[ =]([\w.-]+\/[\w.-]+)/)?.[1] ?? REPO };
+  if (!m) return null;
+  const repos = [...m[2].matchAll(/ (?:-R|--repo)[ =]?(\S*)/g)].map((r) => r[1].replace(/^(https:\/\/)?github\.com\//i, ""));
+  if (repos.length > 1 || (repos.length && !/^[\w.-]+\/[\w.-]+$/.test(repos[0]))) return null;
+  return { pr: m[1], repo: repos[0] ?? REPO };
 }
 
 /** null: no release. {pr, repo}: a merge, to look up. {}: refused in any case. */
