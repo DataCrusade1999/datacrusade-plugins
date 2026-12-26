@@ -98,6 +98,7 @@ New plugins and versions wait on the `dev` branch before a release. You can inst
 | Ask, suggest or show something | [Discussions](https://github.com/DataCrusade1999/datacrusade-plugins/discussions) |
 | Report a security problem | [Privately](https://github.com/DataCrusade1999/datacrusade-plugins/security/advisories/new), never in public. [Policy](SECURITY.md) |
 | Reach the maintainer | [ashutosh.pandeyhlr007@gmail.com](mailto:ashutosh.pandeyhlr007@gmail.com) |
+| Tell us about a barrier | [Accessibility](ACCESSIBILITY.md) |
 | Change something here | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ---
