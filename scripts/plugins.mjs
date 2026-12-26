@@ -4,20 +4,12 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 export const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
-/** What a plugin's CHANGELOG.md says about a version. */
+/** What a plugin's CHANGELOG.md says about a version. Only a heading with a version number starts a section. */
 export function notes(dir, version) {
   const text = existsSync(`${dir}/CHANGELOG.md`) ? readFileSync(`${dir}/CHANGELOG.md`, "utf8") : "";
-  let fence = ""; // the marks that opened a code block, where a heading isn't one
-  let inside = false;
-  const lines = text.split(/\r?\n/).filter((line) => {
-    const [, marks, rest] = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) ?? [];
-    if (marks && !fence && !(marks[0] === "`" && rest.includes("`"))) fence = marks;
-    else if (marks?.startsWith(fence) && !rest.trim()) fence = "";
-    const heading = !fence && line.match(/^##\s+\[?([^\s\]]+)/);
-    if (heading) inside = heading[1] === version;
-    return inside && !heading;
-  });
-  return lines.join("\n").trim();
+  const [, ...parts] = text.split(/^##\s+\[?(\d+\.\d+\.\d+)\b.*$/m); // a version, its text, the next version, its text ...
+  const at = parts.findIndex((part, i) => i % 2 === 0 && part === version);
+  return at < 0 ? "" : parts[at + 1].trim();
 }
 
 /** Every plugin whose plugin.json can be read; check.mjs reports the others. */
