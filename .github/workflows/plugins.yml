@@ -1,6 +1,6 @@
 # Checks every plugin, then releases each new version that reaches main.
 # Anthropic's directory reads main by itself, so nothing is uploaded there from here.
-# The names of the first four jobs are required checks in the branch rulesets:
+# Every job but the release is a required check in the branch rulesets, by its name:
 # rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
@@ -77,6 +77,39 @@ jobs:
             "market":"${{ steps.market.outcome }}","directory":"${{ steps.directory.outcome }}"}
         run: node scripts/summary.mjs check
 
+  # The hooks start programs and a shell script, and that is where the systems differ.
+  systems:
+    name: works on ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macOS, runner: macos-15 }
+          - { system: Linux, runner: ubuntu-24.04 }
+          - { system: Windows, runner: windows-2025 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20 # the oldest that Foreman Guard supports
+      - name: Test Foreman Guard
+        run: |
+          if node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee guard.txt; then
+            printf '## ✅ Foreman Guard works on %s\n\n%s tests passed.\n' "$SYSTEM" "$(sed -n 's/^. pass //p' guard.txt)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ Foreman Guard fails on %s\n\n~~~~text\n' "$SYSTEM"; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
   dependency-review:
     name: dependency review
     if: github.event_name == 'pull_request'
@@ -134,7 +167,7 @@ jobs:
 
   release:
     name: release
-    needs: check
+    needs: [check, systems]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
