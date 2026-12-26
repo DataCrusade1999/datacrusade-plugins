@@ -33,7 +33,7 @@ if (step === "pack") {
     writeFileSync("dist/notes.md", `## What changed
 
 ${notes(p.dir, p.version)}
-${p.last ? `\n[Every commit since the last release](https://github.com/${repo}/compare/${p.last}...${p.tag})\n` : ""}
+${p.last ? `\n[Every commit in this repo since the last release](https://github.com/${repo}/compare/${p.last}...${p.tag})\n` : ""}
 ## Get it
 
 In Claude Code:
