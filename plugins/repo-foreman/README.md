@@ -11,7 +11,7 @@ Tell Claude what you want to get done. Repo Foreman turns it into clear GitHub i
 
 Follow [the three lines on the hub's front page](https://github.com/DataCrusade1999/datacrusade-plugins#get-started).
 
-It works through the [GitHub CLI](https://cli.github.com), version 2.97 or later, which has to be signed in to your account. Project boards need one more permission, `project`; Claude tells you when it is missing.
+It works on macOS, Linux and Windows, through the [GitHub CLI](https://cli.github.com), version 2.97 or later, which has to be signed in to your account. Project boards need one more permission, `project`; Claude tells you when it is missing.
 
 ## Use it
 
