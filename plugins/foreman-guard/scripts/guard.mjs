@@ -144,9 +144,6 @@ function pushed(part) {
 /** A `git push` that leaves the branch open: then the checked-out one goes out, whichever that is by then. */
 export const openPush = (command) => pushes(command).some((names) => names.length < 2 || names.slice(1).some((w) => /^\+?(HEAD|@)$/.test(w)));
 
-/** The branches that pushes name without saying where they go, so that git's settings decide. */
-export const halfNamed = (command) => pushes(command).flatMap((names) => names.slice(1)).filter((w) => !w.includes(":")).map((w) => w.replace(/^\+?(refs\/heads\/)?/, ""));
-
 /** Whether a command goes to another branch or folder first, or changes what a push sends, so that this can't be known before it runs. */
 const moves = (command) => /\b(checkout|switch|cd|chdir|pushd|Set-Location|sl|worktree|symbolic-ref)\b|\s-C\s|--git-dir|--work-tree|GIT_DIR|push\.default|remote\.[\w-]+\.(push|mirror)\b/.test(command);
 
@@ -195,11 +192,11 @@ export function pullRequestProblems(pr, openBranches, rules, repo) {
     problems.push(`It goes into \`${pr.baseRefName}\`. Change the base to \`${rules.collect}\`${rules.stacked ? ", or to the branch of an open pull request if it is stacked on one" : ""}.`);
   }
   const docs = (rules.docs ?? []).map(glob);
-  if (rules.issue === "never" || updates(pr)) return problems;
+  if (updates(pr)) return problems;
   // GitHub lists only the first files of a large pull request. Then nobody knows about the rest.
   if (rules.issue === "except-docs" && pr.files.length && pr.files.length === pr.changedFiles && pr.files.every((f) => docs.some((d) => d.test(f.path)))) return problems;
   const issues = closes(pr.body, repo);
-  if (!issues.length) problems.push("It closes no issue. Add a line such as `Closes #12` to the description, and file the issue first if there is none.");
+  if (!issues.length && rules.issue !== "never") problems.push("It closes no issue. Add a line such as `Closes #12` to the description, and file the issue first if there is none.");
   if (rules.branch && !pr.isCrossRepository) {
     const name = pr.headRefName.match(new RegExp(rules.branch));
     if (!name) problems.push(`The branch \`${pr.headRefName}\` doesn't follow the naming rule \`${rules.branch}\`.`);
@@ -303,23 +300,28 @@ const remotes = (dir) =>
     .sort((a, b) => (b[1] === "origin") - (a[1] === "origin"))
     .map((m) => m[2].toLowerCase());
 
-/** Whether a push from this folder can reach a release branch. `names`: the branches it names. Without them, it is an open one. */
-function reachesRelease(dir, rules, names) {
+/** Whether one of these pushes, from this folder, can reach a release branch. Each is what `pushes` found: the remote, then the branches. */
+function reachesRelease(dir, rules, found) {
   const short = (ref) => ref.replace(/^\+?(refs\/heads\/)?/, "");
   const release = (ref) => rules.release.includes(short(ref));
-  const sent = new Set(names ?? [git(dir, "branch", "--show-current")]);
-  if (!names && rules.release.some((b) => sent.has(b))) return true;
+  const branch = git(dir, "branch", "--show-current");
   const settings = git(dir, "config", "--get-regexp", "^(push\\.default|branch\\..*\\.merge|remote\\..*\\.(push|mirror))$")
     .split("\n")
     .map((line) => [line.split(" ", 1)[0], line.slice(line.indexOf(" ") + 1)]);
   const mode = settings.findLast(([key]) => key === "push.default")?.[1];
   // "upstream", once called "tracking", sends a branch to the one it follows, whatever that is called.
-  if (/^(upstream|tracking)$/.test(mode) && settings.some(([key, value]) => /^branch\..*\.merge$/.test(key) && sent.has(key.slice(7, -6)) && release(value))) return true;
-  const remote = settings.filter(([key]) => key.startsWith("remote."));
-  if (!names) return mode === "matching" || remote.length > 0; // these can send any number of branches
-  return remote.some(([, value]) => {
-    const [from, to] = value.split(":");
-    return to !== undefined && release(to) && (from.includes("*") || sent.has(short(from)));
+  const following = new Set(/^(upstream|tracking)$/.test(mode) ? settings.filter(([key, value]) => key.startsWith("branch.") && release(value)).map(([key]) => key.slice(7, -6)) : []);
+  return found.some(([to, ...refs]) => {
+    const own = settings.filter(([key]) => (to ? [`remote.${to}.push`, `remote.${to}.mirror`].includes(key) : key.startsWith("remote.")));
+    if (!refs.length) return release(branch) || following.has(branch) || mode === "matching" || own.length > 0; // the last two can send any number of branches
+    return refs.some((ref) => {
+      if (ref.includes(":")) return false; // says where it goes, and whatIsIt looked at that
+      if (/^\+?(HEAD|@)$/.test(ref)) return release(branch); // goes to the branch of the same name, whatever the settings say
+      return following.has(short(ref)) || own.some(([, value]) => {
+        const [from, target] = value.split(":");
+        return target !== undefined && release(target) && (from.includes("*") || short(from) === short(ref));
+      });
+    });
   });
 }
 
@@ -382,13 +384,12 @@ function hook() {
   const elsewhere = (repos) => ours.length && repos.length && !repos.some((repo) => ours.includes(repo));
   const command = String(input.tool_input?.command ?? "");
   const it = whatIsIt(input.tool_name, input.tool_input ?? {}, rules);
-  if (!it && before && rules.release.length && openPush(command)) {
-    if (moves(command) || (reachesRelease(cwd, rules) && !elsewhere(remotes(cwd))))
-      deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. Nothing is pushed there directly.`);
+  if (!it && before && rules.release.length) {
+    const found = pushes(command);
+    if (found.length && ((openPush(command) && moves(command)) || (reachesRelease(cwd, rules, found) && !elsewhere(remotes(cwd)))))
+      deny(`Name the branch in the push, as in \`git push origin feat/12-search\`, so that it is clear that it isn't ${rules.release.map((b) => `\`${b}\``).join(" or ")}. If it does name one, git's settings here send that to a release branch: say where it goes, as in \`git push origin feat/12-search:feat/12-search\`. Nothing is pushed to a release branch directly.`);
     return;
   }
-  const names = !it && before && rules.release.length ? halfNamed(command) : [];
-  if (names.length && reachesRelease(cwd, rules, names) && !elsewhere(remotes(cwd))) return deny("Git's settings here send this branch to a release branch, although the push doesn't name that one. Say where it goes, as in `git push origin feat/12-search:feat/12-search`.");
   if (!it) {
     if (input.hook_event_name === "PostToolUse" && !broken) afterCreate(input, ours[0], rules);
     return;

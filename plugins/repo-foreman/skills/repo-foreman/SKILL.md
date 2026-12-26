@@ -109,7 +109,7 @@ gh issue list --state open --limit 500 --json number,title,labels,milestone,bloc
   | .[] | [.number, (.l|join(",")), .milestone.title // "-", .title] | @tsv'
 ```
 
-If work is merged before it reaches users, some of these may be finished and only wait for the release. Leave those out, and count what they block as free to start: `references/flow.md`, section 2, shows how to find them.
+If work is merged before it reaches users, some of these may be finished and only wait for the release. Leave those out, and don't count them as blockers of others: `references/flow.md`, section 2, shows how to find them.
 
 Recommend one, with the reason, and name the next two.
 
@@ -133,7 +133,7 @@ If work passes through more than one branch on its way to users (`dev`, `stage`,
 | Decline | Doesn't hold up, or is a matter of taste you'd advise against | Reply with the evidence or the reason |
 
    A reviewer's severity label is a hint, not a verdict. A bug with real impact that the PR introduces blocks the merge, whatever its size. Put small follow-ups from one PR into one issue with a checklist, so the backlog doesn't fill with crumbs.
-6. **Merge** only with permission from the user or the repo's written rules. In a repo with staged releases, a merge into the branch users get is a release and needs its own yes, unless those rules say otherwise. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --squash --match-head-commit <full-sha>`, or with `--merge` or `--rebase` if the repo merges that way, refuses to merge if someone pushed in the meantime. Afterwards, do with the branch what the repo's rules say; without a rule, delete nothing. `references/access-and-history.md`, section 4, has the safe way.
+6. **Merge** only with permission from the user or the repo's written rules. In a repo with staged releases, a merge into the branch users get is a release and needs its own yes, unless those rules say otherwise. Do it once the checks pass on the latest commit and every comment has an outcome. `gh pr merge <n> --squash --match-head-commit <full-sha>`, or with `--merge` or `--rebase` if the repo merges that way, refuses to merge if someone pushed in the meantime. A promotion, and the pull request that brings an urgent fix back down, always take `--merge`. Afterwards, do with the branch what the repo's rules say; without a rule, delete nothing. `references/access-and-history.md`, section 4, has the safe way.
 7. **Keep the card true.** Whoever does the work moves the card, at the moment it changes:
 
    | Now | Status |

@@ -128,6 +128,14 @@ test("pull requests that don't", () => {
   }
 });
 
+test("a naming rule holds in a repo that asks for no issue", () => {
+  const named = (headRefName, body) => pullRequestProblems({ baseRefName: "dev", headRefName, isCrossRepository: false, author: {}, body, files: [], changedFiles: 0 }, [], { ...rules, issue: "never", branch: "^(feat|fix)/((?<issue>\\d+)-)?[a-z-]+$" }, "a/b");
+  assert.deepEqual(named("fix/typo", ""), []);
+  assert.deepEqual(named("fix/12-x", ""), []);
+  assert.match(named("patch-1", "").join(), /naming rule/);
+  assert.match(named("fix/12-x", "Closes #13").join(), /belongs to #12/);
+});
+
 test("rules", () => {
   assert.deepEqual(readRules('{"collect":"main"}'), { collect: "main", promotions: {}, release: [], issue: "always" });
   for (const [text, words] of [["{", /valid JSON/], ["{}", /"collect"/], ['{"collect":"dev","release":"main"}', /"release"/], ['{"collect":"dev","issue":"sometimes"}', /"issue"/]]) assert.throws(() => readRules(text), words);
@@ -206,14 +214,14 @@ test("blocked until the owner asks, and again after the release", () => {
   set("push.default", "upstream");
   for (const [follows, blocked] of [["main", true], ["dev", false]]) {
     set("branch.dev.merge", `refs/heads/${follows}`);
-    for (const command of ["git push", "git push origin HEAD", "git push -u origin dev", "git push origin feat/1-x dev"]) assert.equal(run({ ...push, tool_input: { command } }), blocked, `${command}: upstream, and dev follows ${follows}`);
+    for (const command of ["git push", "git push origin", "git push -u origin dev", "git push origin feat/1-x dev"]) assert.equal(run({ ...push, tool_input: { command } }), blocked, `${command}: upstream, and dev follows ${follows}`);
   }
   set("branch.dev.merge", "refs/heads/main");
-  for (const command of ["git push origin dev:dev", "git push origin feat/1-x"]) assert.equal(run({ ...push, tool_input: { command } }), false, command);
+  for (const command of ["git push origin dev:dev", "git push origin feat/1-x", "git push origin HEAD"]) assert.equal(run({ ...push, tool_input: { command } }), false, command);
   set("--unset", "push.default");
   set("remote.origin.push", "refs/heads/dev:refs/heads/main");
-  assert.equal(run({ ...push, tool_input: { command: "git push origin dev" } }), true, "a remote that takes dev as main");
-  assert.equal(run({ ...push, tool_input: { command: "git push origin feat/1-x" } }), false);
+  for (const command of ["git push", "git push origin", "git push origin dev"]) assert.equal(run({ ...push, tool_input: { command } }), true, `${command}: a remote that takes dev as main`);
+  for (const command of ["git push origin feat/1-x", "git push origin HEAD", "git push fork", "git push fork dev"]) assert.equal(run({ ...push, tool_input: { command } }), false, command);
   set("--unset", "remote.origin.push");
   assert.equal(run({ ...push, tool_input: { command: "cd x && git push origin feat/1-x" } }), false);
   // From a folder further down, and with a branch checked out that has no rules file.

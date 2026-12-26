@@ -38,7 +38,7 @@ gh project item-list <number> --owner <owner> --query 'is:closed -status:Done' -
   .items[] | "#\(.content.number)\t\(.status // "no status")\t\(.title)"'
 ```
 
-If issues close before the release, because `dev` is the default branch, a closed card on Ready to release is right. Add `-status:"Ready to release"` to the query there.
+If issues close before the release, because `dev` is the default branch, a closed card on Ready to release is right until its work is out. Section 2 of `flow.md` shows what isn't yet; report only the others.
 
 ## 5. By reading
 
