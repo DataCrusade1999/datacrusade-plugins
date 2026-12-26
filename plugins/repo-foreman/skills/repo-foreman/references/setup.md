@@ -7,7 +7,8 @@ Agree on the parts with the user first. A solo project may only want labels and 
 2. Milestones
 3. Board
 4. Templates
-5. Roadmap file
+5. Security policy
+6. Roadmap file
 
 ## 1. Labels
 
@@ -88,7 +89,41 @@ If the repo already has a form for a kind, improve that one and don't add a seco
 
 Templates work once they are on the default branch. Issue forms apply on the website only; `gh issue create --body-file` skips them, so follow their sections yourself.
 
-## 5. Roadmap file
+## 5. Security policy
+
+Every public repo gets one, however small. Without it, whoever finds a hole has to choose between saying nothing and telling everyone.
+
+1. **See what is there:** `SECURITY.md` in the root, `.github/` or `docs/`, and whether private reports are on:
+
+   ```bash
+   gh api "repos/{owner}/{repo}/private-vulnerability-reporting" --jq .enabled
+   ```
+
+   If the repo has a policy, improve that one. Keep the promises its owner made.
+2. **Turn private reports on**, with the user's yes. The policy links to them, and a dead link sends people to a public issue:
+
+   ```bash
+   gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"
+   ```
+
+   Only public repos have them. In a private repo, leave the link out and ask the user which contact to name. Never put in an email address that you found somewhere.
+3. **Copy `assets/SECURITY.md`** to the root and fill in every `<...>` from the repo, not from imagination:
+   - **In scope** names real parts: the packages it publishes, the sites it runs, its release workflows.
+   - **Reply time** is one the owner can keep on a bad week. Ask them; 7 days suits one person.
+   - **Versions:** "the latest release" is the honest answer for most projects. Add a table only if older versions really get fixes.
+   - **No bounty, no promise of a fix date**, unless the owner says so.
+4. **Point to it** from the README. If the repo has issue forms, also add it to the issue chooser in `.github/ISSUE_TEMPLATE/config.yml`, so nobody files a hole as a bug:
+
+   ```yaml
+   contact_links:
+     - name: Report a security problem
+       url: https://github.com/<owner>/<repo>/security/advisories/new
+       about: Report it privately. Please don't post security problems in public.
+   ```
+
+Before you finish, check that no `<` placeholder is left in either file.
+
+## 6. Roadmap file
 
 Copy `assets/ROADMAP.md` to `docs/ROADMAP.md`. It explains the order and the rules, and links to the board for live status. Don't list single issues in it: that list is out of date within a week.
 

@@ -30,6 +30,7 @@ Just ask. Claude picks the skill up by itself:
 | **"Is the board up to date?"** | A list of what has drifted, with a fix for each |
 | **"Sort out the review comments on PR 31"** | Each comment checked, then fixed, filed for later or declined with evidence |
 | **"Set up labels, milestones and a board for this repo"** | A proposal first, then the set-up |
+| **"Add a security policy"** | A `SECURITY.md` that names your project's real parts, with private reports switched on once you agree |
 
 To call it by name, type `/repo-foreman:repo-foreman` and add your request:
 
