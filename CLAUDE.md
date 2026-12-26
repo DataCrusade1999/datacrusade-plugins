@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-A marketplace of Claude Code plugins, one folder each under `plugins/`. `docs/publishing.md` is the guide for adding, changing and submitting them; follow it.
+A marketplace of Claude Code plugins, one folder each under `plugins/`. `docs/publishing.md` is the guide for adding, changing and submitting them.
 
 ## Flow
 
@@ -38,9 +38,5 @@ No pull request merges without a review of its last commit, Dependabot's include
 
 ## Rules
 
-- Check with `node scripts/check.mjs` and `claude plugin validate plugins/<name> --strict`. CI also runs the directory checks.
-- A plugin that changed since its last release needs a higher `version` in its `plugin.json`.
-- A published plugin's `name` never changes.
-- A plugin's README is its public listing. Keep it, and its privacy policy, true to what the plugin runs, sends and fetches.
-- Actions are pinned by full commit SHA, and only `actions/*`, `github/*` and `ossf/*` are allowed.
 - Everything here is public: made-up examples only, no private names, hosts or keys.
+- Rules for one part of the repo are in `.claude/rules/` and load when you work there: `plugins.md` (plugins and the marketplace), `github.md` (workflows and scripts), `pages.md` (READMEs, docs and pictures). Put a new rule there, unless it matters in every session. Say which check holds it, if one does.
