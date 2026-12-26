@@ -13,7 +13,7 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-    base_branches: ["dev"]
+    base_branches: [".*"] # stacked pull requests too, which go into another branch first
     # Review a PR once. Ask with "@coderabbitai review" when a later push changes a lot.
     auto_incremental_review: false
   # Keep the status messages (skipped, paused, rate limited) and the check: the triage reads them.

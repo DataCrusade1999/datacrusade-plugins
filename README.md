@@ -7,6 +7,7 @@ Add it once, then install what you need.
 
 [![Checks](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml/badge.svg)](https://github.com/DataCrusade1999/datacrusade-plugins/actions/workflows/plugins.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/DataCrusade1999/datacrusade-plugins/badge)](https://scorecard.dev/viewer/?uri=github.com/DataCrusade1999/datacrusade-plugins)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18733/badge)](https://www.bestpractices.dev/projects/18733)
 [![Latest release](https://img.shields.io/github/v/release/DataCrusade1999/datacrusade-plugins?label=release&color=0078bf)](https://github.com/DataCrusade1999/datacrusade-plugins/releases)
 [![MIT license](https://img.shields.io/badge/license-MIT-0078bf)](LICENSE)
 
