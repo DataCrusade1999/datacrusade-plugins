@@ -99,14 +99,14 @@ Every public repo gets one, however small. Without it, whoever finds a hole has 
    gh api "repos/{owner}/{repo}/private-vulnerability-reporting" --jq .enabled
    ```
 
-   If the repo has a policy, improve that one. Keep the promises its owner made.
+   Look for an owner-wide one too: `gh api "repos/<owner>/.github/contents" --jq '.[].name'`. A repo without its own policy shows that one, and a new file here would replace it. If there is a policy, start from it and keep the promises its owner made.
 2. **Turn private reports on**, with the user's yes. The policy links to them, and a dead link sends people to a public issue:
 
    ```bash
    gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"
    ```
 
-   Only public repos have them. In a private repo, leave the link out and ask the user which contact to name. Never put in an email address that you found somewhere.
+   Then run the check from step 1 again. **If it doesn't say `true`** (a private repo, no admin rights, or the user said no), private reports don't work here. Ask the user which contact to name, and put it in place of the whole "Report it privately" sentence, button included. Skip the issue chooser link in step 4. Without a contact, don't add the policy yet: it would tell people to stay quiet and give them nowhere to go. Never put in an email address that you found somewhere.
 3. **Copy `assets/SECURITY.md`** to the root and fill in every `<...>` from the repo, not from imagination:
    - **In scope** names real parts: the packages it publishes, the sites it runs, its release workflows.
    - **Reply time** is one the owner can keep on a bad week. Ask them; 7 days suits one person.
