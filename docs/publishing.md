@@ -7,6 +7,7 @@ Everything in this repo is a plugin: a folder under `plugins/`. A plugin can hol
 ```
 plugins/<name>/
 ├── .claude-plugin/plugin.json   name, displayName, version, description, author
+├── .claude-plugin/icon.png      square PNG, 512 to 2048 px, under 2 MB
 ├── README.md                    becomes the listing in Anthropic's directory
 ├── LICENSE
 ├── skills/<skill>/SKILL.md      for a skill
@@ -19,6 +20,8 @@ Copy `plugins/repo-foreman` as a start. Then:
 - Add it to the table in the main `README.md`.
 
 **Choose the name with care: it shouldn't change after publishing.** Use lowercase letters, digits and hyphens. Don't use someone else's brand, and don't start with `claude-` or `anthropic-`.
+
+**Get the icon right before you submit.** The directory takes it from the repo only once, the first time the plugin is saved or submitted there.
 
 **The README must say everything the plugin runs, sends or fetches.** Reviewers compare it with the files.
 
