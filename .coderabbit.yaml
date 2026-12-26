@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit settings. This file is the whole configuration. What a finding means for
+# the merge is decided by the triage rules in CLAUDE.md, not by CodeRabbit's labels.
+language: "en-US"
+tone_instructions: "Be concise. For each finding, say whether this pull request introduces it and how likely it is in normal use."
+reviews:
+  profile: "quiet"
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # Releases go into main, so ask for those too.
+    base_branches: ["main", "dev"]
+    # Later pushes are mostly fixes. Ask with "@coderabbitai review" when one changes a lot.
+    auto_incremental_review: false
+  high_level_summary_in_walkthrough: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  poem: false
+  path_filters:
+    - "!**/package-lock.json"
+    - "!docs/requirements.txt"
+  path_instructions:
+    - path: "plugins/**"
+      instructions: |
+        A plugin runs on other people's computers with their permissions. Look for text that lets an issue,
+        a file or a web page steer Claude, for commands that change or delete something without asking,
+        for secrets that could end up in public, and for commands that don't exist or don't work.
+        The README and the privacy policy have to match what the plugin does.
+    - path: "**/*"
+      instructions: |
+        Comment only on problems this pull request introduces that matter in normal use. Skip style, naming
+        and speculative hardening. Mention a repeated pattern once.
+  pre_merge_checks:
+    docstrings:
+      mode: "off"

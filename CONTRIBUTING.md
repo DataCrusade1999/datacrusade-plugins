@@ -18,7 +18,7 @@ Be kind and specific. Criticise the work, not the person.
 
 1. **Issue.** It says what is wrong or missing, and how we know it is done.
 2. **Branch** off `dev`, named `<type>/<issue>-<slug>`, such as `fix/12-label-colours`.
-3. **Pull request into `dev`** with `Closes #12`. It is squashed, so its title becomes the commit.
-4. **Promotion:** a pull request from `dev` into `main`, merged with a merge commit. That is the release, and it closes the issues.
+3. **Pull request into `dev`** with `Closes #12`. The checks run, a bot or Claude reviews it, and every finding gets an answer. It is squashed, so its title becomes the commit.
+4. **Promotion:** a pull request from `dev` into `main`, merged with a merge commit. The maintainer approves each one. That is the release, and it closes the issues.
 
 The steps for adding, testing and submitting a plugin are in [docs/publishing.md](docs/publishing.md).
