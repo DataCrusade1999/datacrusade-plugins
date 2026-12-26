@@ -132,11 +132,11 @@ The answer to question 4 sets one switch on GitHub: `gh api -X PATCH "repos/{own
 ```bash
 git rev-parse feat/57-large-export
 gh pr view 60 --json state,headRefOid --jq '.state, .headRefOid'   # MERGED, and the same commit
-git worktree remove <folder>                                       # if the branch has a folder of its own; refuses when it holds unsaved work
+git worktree remove <folder>                                       # if the branch has a folder of its own
 git branch -D feat/57-large-export
 ```
 
-`-D` is needed after a squash, because git can't see that the work arrived. That is why the two commits have to be the same: if they differ, the branch holds something that was never merged, so keep it and say so. Never delete a long-lived branch, the branch of an open pull request, or one that another branch is still stacked on. Older branches that were there before the answer are a clean-up of their own: list them and ask.
+`-D` is needed after a squash, because git can't see that the work arrived. That is why the two commits have to be the same: if they differ, the branch holds something that was never merged, so keep it and say so. `git worktree remove` refuses when the folder holds changes that were never committed. Don't force it. It says nothing about ignored files, such as a local settings file, so look first with `git status --short --ignored`. Never delete a long-lived branch, the branch of an open pull request, or one that another branch is still stacked on. Older branches that were there before the answer are a clean-up of their own: list them and ask.
 
 ## 5. Show, apply, read back
 
