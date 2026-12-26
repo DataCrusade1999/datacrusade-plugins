@@ -6,14 +6,14 @@ Read-only until the user agrees to the fixes. Change the label patterns to the r
 
 ```bash
 gh issue list --state open --limit 500 --json number,title,body,labels,subIssuesSummary --jq '
-  .[] | . as $i | [.labels[].name] as $l
-  | [ (if (.body|test("TL;?DR";"i")|not) then "no TL;DR" else empty end),
-      (if ($l|length)==0 then "no labels" else empty end),
-      (if ($l|any(test("^p[0-9]$|^epic$"))|not) then "no priority" else empty end),
-      (if ($l|any(test("^size: |^epic$"))|not) then "no size" else empty end),
+  .[] | . + {l: [.labels[].name]} | . + {missing: [
+      (if (.body|test("TL;?DR";"i")|not) then "no TL;DR" else empty end),
+      (if (.l|length)==0 then "no labels" else empty end),
+      (if (.l|any(test("^(p[0-9]|epic)$"))|not) then "no priority" else empty end),
+      (if (.l|any(test("^(size: .*|epic)$"))|not) then "no size" else empty end),
       (if .subIssuesSummary.total>0 and .subIssuesSummary.completed==.subIssuesSummary.total
-       then "every sub-issue is closed" else empty end) ] as $p
-  | select($p|length>0) | "#\($i.number)\t\($p|join("; "))\t\($i.title)"'
+       then "every sub-issue is closed" else empty end)]}
+  | select(.missing|length>0) | "#\(.number)\t\(.missing|join("; "))\t\(.title)"'
 ```
 
 ## 2. Closed epics with open work
@@ -38,10 +38,12 @@ gh project item-list <number> --owner <owner> --query 'is:closed -status:Done' -
   .items[] | "#\(.content.number)\t\(.status // "no status")\t\(.title)"'
 ```
 
+If issues close before the release, because `dev` is the default branch, a closed card on Ready to release is right until its work is out. Section 2 of `flow.md` shows what isn't yet; report only the others.
+
 ## 5. By reading
 
 - Cards In Progress with no branch or PR: stalled, or never moved back.
-- `needs decision` issues: list them for the user as questions, each with a recommendation. They are often what really holds a milestone up.
+- `needs decision` issues: put them to the user as questions, with the issue's options and your recommendation (`interview.md`, section 1). They are often what really holds a milestone up.
 - Open issues that a merged PR already solved, or that contradict a later decision.
 - The roadmap file against the milestones: does it call something done that GitHub shows open, or the other way round?
 

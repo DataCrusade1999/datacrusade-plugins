@@ -1,6 +1,61 @@
 version: 2
+
+# Version updates come once a month, into dev. Minor and patch updates share one pull request;
+# a major one comes alone, so that a breaking change can't hold up the rest.
+#
+# Security updates don't wait for the month: Dependabot opens one as soon as a fix is out. They
+# ignore target-branch and open against main, where the promotion guard refuses them: change the
+# pull request's base to dev, then merge it.
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: monthly
+    labels: ["dependencies"]
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Claude Code, which validates the plugins in CI.
+  - package-ecosystem: npm
+    directory: /.github/validator
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    groups:
+      validator:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # The linters. The tools and fonts that draw the pictures (images/) have no entry: a new version would change every picture.
+  - package-ecosystem: npm
+    directory: /.github/lint
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    groups:
+      lint:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /.github/lint
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+
+  # The docs site.
+  - package-ecosystem: pip
+    directory: /docs
+    target-branch: dev
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    groups:
+      docs:
+        patterns: ["*"]
+        update-types: [minor, patch]

@@ -1,7 +1,7 @@
 {
   "name": "repo-foreman",
   "displayName": "Repo Foreman",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Runs your GitHub project from loose plan to merged pull request: writes clear issues, builds epics, links what blocks what, picks what to do next, tidies the backlog and sorts review comments.",
   "author": {
     "name": "Ashutosh Pandey",

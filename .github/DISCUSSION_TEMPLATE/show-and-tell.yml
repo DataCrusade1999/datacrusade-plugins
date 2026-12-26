@@ -1,0 +1,26 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Show how you use a plugin, or what you built with one. Leave out private names, repos and keys: everyone can read this.
+  - type: textarea
+    id: made
+    attributes:
+      label: What did you do?
+      description: Screenshots are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: What did you ask Claude?
+      description: The words you used, so others can try them.
+      render: text
+  - type: input
+    id: plugin
+    attributes:
+      label: Which plugin?
+  - type: textarea
+    id: better
+    attributes:
+      label: What would have made it easier?

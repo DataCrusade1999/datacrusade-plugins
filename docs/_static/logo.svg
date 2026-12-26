@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t d">
+  <title id="t">datacrusade-plugins</title>
+  <desc id="d">datacrusade-plugins</desc>
+  <defs>
+    <pattern id="paper-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#F1F2EE"/></pattern>
+    <pattern id="blue-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.4" fill="#0078BF"/></pattern>
+    <pattern id="sky-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2" fill="#91C1DB"/></pattern>
+    <linearGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="fade"><rect width="1280" height="480" fill="url(#g)"/></mask>
+  </defs>
+  <rect width="128" height="128" rx="18" fill="#F1F2EE"/>
+  <rect width="128" height="128" rx="18" fill="url(#blue-dots)" opacity=".3"/>
+  <g transform="translate(13.280000000000001 7.52) scale(0.88)" fill="#FF48B0" stroke="#FF48B0" stroke-width="6" stroke-linejoin="round"><path d="M22 32h26a13 13 0 1 1 24 0h26v26a13 13 0 1 1 0 24v24H22z"/></g><g transform="translate(8 4) scale(0.88)" fill="#0078BF" stroke="#1D2340" stroke-width="6" stroke-linejoin="round"><path d="M22 32h26a13 13 0 1 1 24 0h26v26a13 13 0 1 1 0 24v24H22z"/></g>
+</svg>

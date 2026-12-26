@@ -1,0 +1,15 @@
+{
+  "name": "foreman-guard",
+  "displayName": "Foreman Guard",
+  "version": "0.1.0",
+  "description": "Makes a GitHub repo's working rules hold: no release until the owner asks for one, and no pull request without an issue or into the wrong branch.",
+  "author": {
+    "name": "Ashutosh Pandey",
+    "url": "https://github.com/DataCrusade1999"
+  },
+  "homepage": "https://github.com/DataCrusade1999/datacrusade-plugins/tree/main/plugins/foreman-guard",
+  "repository": "https://github.com/DataCrusade1999/datacrusade-plugins",
+  "privacyPolicyUrl": "https://github.com/DataCrusade1999/datacrusade-plugins/blob/main/plugins/foreman-guard/PRIVACY.md",
+  "license": "MIT",
+  "keywords": ["github", "releases", "pull-requests", "branch-protection", "workflow", "hooks"]
+}

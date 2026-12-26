@@ -1,0 +1,8 @@
+{
+  "name": "validator",
+  "private": true,
+  "description": "Pins the Claude Code version that validates the plugins in CI",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358"
+  }
+}

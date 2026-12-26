@@ -1,5 +1,7 @@
 # Checks every plugin, then releases each new version that reaches main.
-# Anthropic's directory reads main by itself, so nothing is uploaded from here.
+# Anthropic's directory reads main by itself, so nothing is uploaded there from here.
+# Every job but the last two is a required check in the branch rulesets, by its name:
+# rename one here and there in the same change, or every pull request waits forever.
 name: Plugins
 
 on:
@@ -12,11 +14,240 @@ permissions:
 
 concurrency:
   group: plugins-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # a new push makes the old checks pointless; never stop a release
 
 jobs:
   check:
+    name: plugins (check, validate)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash # with pipefail, so that a failure isn't lost behind tee
+    env:
+      LOGS: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the scripts compare with the release tags
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: mkdir -p "$LOGS"
+      # Every check runs even when an earlier one failed, so one run shows all there is to fix.
+      # Each writes its output to a file too, which the summary quotes on a failure.
+      - name: Check the plugin folders
+        id: folders
+        run: node scripts/check.mjs 2>&1 | tee "$LOGS/folders.txt"
+      - name: Test the hub's scripts
+        id: scripts
+        if: always()
+        run: node --test --test-reporter=spec scripts/hub.test.mjs 2>&1 | tee "$LOGS/scripts.txt"
+      - name: Test Foreman Guard
+        id: gate
+        if: always()
+        run: node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee "$LOGS/gate.txt"
+      - name: Pack what would be released
+        id: pack
+        if: always()
+        run: node scripts/release.mjs pack 2>&1 | tee "$LOGS/pack.txt"
+      - name: Install Claude Code
+        id: install
+        if: always()
+        run: |
+          npm ci --prefix .github/validator --no-audit --no-fund
+          echo "$PWD/.github/validator/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Validate the marketplace
+        id: market
+        if: always() && steps.install.outcome == 'success'
+        run: claude plugin validate . --strict 2>&1 | tee "$LOGS/market.txt"
+      - name: Validate each plugin for Anthropic's directory
+        id: directory
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          {
+            status=0
+            for dir in plugins/*/; do
+              echo "== $dir"
+              claude plugin validate "$dir" --profile directory --strict || status=1
+            done
+            exit $status
+          } 2>&1 | tee "$LOGS/directory.txt"
+      - name: Summary
+        if: always()
+        env:
+          OUTCOMES: >-
+            {"folders":"${{ steps.folders.outcome }}","scripts":"${{ steps.scripts.outcome }}","gate":"${{ steps.gate.outcome }}","pack":"${{ steps.pack.outcome }}",
+            "market":"${{ steps.market.outcome }}","directory":"${{ steps.directory.outcome }}"}
+        run: node scripts/summary.mjs check
+
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOGS: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install the linters
+        id: install
+        run: |
+          mkdir -p "$LOGS"
+          npm ci --prefix .github/lint --no-audit --no-fund
+          echo "$PWD/.github/lint/node_modules/.bin" >> "$GITHUB_PATH"
+          docker build --quiet --target actionlint --tag actionlint - < .github/lint/Dockerfile
+          docker build --quiet --target lychee --tag lychee - < .github/lint/Dockerfile
+      # As in the job above: each one runs, whatever the others say.
+      - name: JavaScript
+        id: javascript
+        if: always() && steps.install.outcome == 'success'
+        run: oxlint --deny-warnings 2>&1 | tee "$LOGS/javascript.txt"
+      - name: Markdown
+        id: markdown
+        if: always() && steps.install.outcome == 'success'
+        run: markdownlint-cli2 2>&1 | tee "$LOGS/markdown.txt"
+      # SC2016 takes the backticks of Markdown for a command.
+      - name: Workflows
+        id: workflows
+        if: always() && steps.install.outcome == 'success'
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo -e SHELLCHECK_OPTS=--exclude=SC2016 actionlint -no-color 2>&1 | tee "$LOGS/workflows.txt"
+      - name: Shell scripts
+        id: shell
+        if: always() && steps.install.outcome == 'success'
+        run: git ls-files -z '*.sh' | xargs -0 docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint shellcheck actionlint 2>&1 | tee "$LOGS/shell.txt"
+      - name: Python
+        id: python
+        if: always() && steps.install.outcome == 'success'
+        run: git ls-files -z '*.py' | xargs -0 docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint pyflakes actionlint 2>&1 | tee "$LOGS/python.txt"
+      # Only links between files here, also those that name this repo's main: they have to work once this is released.
+      # links.yml looks at other sites, which may be down for reasons of their own.
+      - name: Links
+        id: links
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo lychee --offline --include-fragments --fallback-extensions md --exclude-path node_modules --exclude-path docs/_templates --no-progress \
+            --remap 'https://github.com/DataCrusade1999/datacrusade-plugins/(blob|tree)/main/(?P<path>.*) file:///repo/$path' . 2>&1 | tee "$LOGS/links.txt"
+      - name: Pictures
+        id: drawings
+        if: always()
+        run: |
+          {
+            pip install --quiet --require-hashes -r images/requirements.txt
+            npm ci --prefix images --no-audit --no-fund
+            git ls-files -z '*.svg' | xargs -0 rm # so that one which the script doesn't draw shows up as missing
+            python images/art.py images/node_modules/@fontsource-variable
+            changed=$(git status --porcelain -- '*.svg')
+            echo "${changed:-Every picture is as the script draws it.}"
+            [ -z "$changed" ]
+          } 2>&1 | tee "$LOGS/drawings.txt"
+      - name: Summary
+        if: always()
+        env:
+          OUTCOMES: >-
+            {"javascript":"${{ steps.javascript.outcome }}","markdown":"${{ steps.markdown.outcome }}","workflows":"${{ steps.workflows.outcome }}",
+            "shell":"${{ steps.shell.outcome }}","python":"${{ steps.python.outcome }}","links":"${{ steps.links.outcome }}","drawings":"${{ steps.drawings.outcome }}"}
+        run: node scripts/summary.mjs lint
+
+  # The hooks start programs and a shell script, and that is where the systems differ.
+  # Windows and macOS have a workflow of their own, other-systems.yml, which nothing waits for.
+  linux:
+    name: works on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20 # the oldest that Foreman Guard supports
+      - name: Test Foreman Guard
+        shell: bash # stops at a failure in front of a pipe, which the default does not
+        run: |
+          if node --test --test-reporter=spec plugins/foreman-guard/scripts/guard.test.mjs 2>&1 | tee guard.txt; then
+            printf '## ✅ Foreman Guard works on Linux\n\n%s tests passed.\n' "$(sed -n 's/^. pass //p' guard.txt)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ Foreman Guard fails on Linux\n\n~~~~text\n'; tail -40 guard.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  docs:
+    name: docs (build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet --require-hashes -r docs/requirements.txt
+      # The same build as on Read the Docs. A warning, such as a dead link between pages, fails it.
+      - name: Build
+        shell: bash
+        run: |
+          if sphinx-build -W --keep-going -q docs docs/_build 2>&1 | tee docs.txt; then
+            printf '## 📖 The docs build\n\n%s pages, no warnings.\n' "$(find docs -maxdepth 1 -name '*.md' | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ The docs do not build\n\n~~~~text\n'; tail -30 docs.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+  # main only takes dev. Skipped, which counts as passing, on pull requests into dev.
+  promotion-guard:
+    name: promotion guard
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Pull requests into main must come from dev
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REF" != dev ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Only this repository's dev branch can go into main (got $HEAD_REPO:$HEAD_REF). Change the base to dev."
+            printf '## ❌ This has to go into `dev` first\n\nOnly `dev` goes into `main`, because that is a release. Change the base of this pull request to `dev`.\n' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          printf '## ✅ A release pull request from `dev`\n\nIt still needs the owner to ask for the release.\n' >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: release
+    needs: [check, lint, linux]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the tag and the release
+      id-token: write # sign the provenance
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,59 +256,53 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Check the plugin folders
+      - name: Pack the new versions
+        id: pack
+        run: node scripts/release.mjs pack
+      # A signed record of the commit and the workflow that built each archive.
+      - name: Attest
+        id: attest
+        if: steps.pack.outputs.names
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+          show-summary: false
+      - name: Release
+        if: steps.pack.outputs.names
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          # The first push to a branch has no earlier commit to compare with.
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=""
-          node scripts/check.mjs $BASE
-      - name: Install Claude Code
-        run: npm install --global @anthropic-ai/claude-code@2.1.358
-      - name: Validate the marketplace
-        run: claude plugin validate . --strict
-      - name: Validate each plugin for Anthropic's directory
-        run: |
-          status=0
-          for dir in plugins/*/; do
-            echo "::group::$dir"
-            claude plugin validate "$dir" --profile directory --strict || status=1
-            echo "::endgroup::"
-          done
-          exit $status
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: node scripts/release.mjs publish "$BUNDLE"
+      - name: Summary
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          RELEASED: ${{ steps.pack.outputs.names }}
+        run: node scripts/summary.mjs release
 
-  release:
-    needs: check
+  # Downloads what this commit released and checks it the way the release notes tell everyone to.
+  verify:
+    name: verify the release
+    needs: release
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Release each new version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Verify
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for dir in plugins/*/; do
-            dir=${dir%/}
-            name=$(jq -r .name "$dir/.claude-plugin/plugin.json")
-            version=$(jq -r .version "$dir/.claude-plugin/plugin.json")
-            tag="$name--v$version"
-            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-              echo "$tag is already released"
-              continue
-            fi
-            last=$(git tag --list "$name--v*" --sort=-v:refname | head -1)
-            {
-              echo "Changes in \`$dir\`:"
-              echo
-              git log --no-merges --format='- %s (%h)' ${last:+"$last.."}HEAD -- "$dir"
-              echo
-              echo "Update with \`claude plugin update $name@datacrusade-plugins\`."
-            } > "$RUNNER_TEMP/notes.md"
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$name $version" --notes-file "$RUNNER_TEMP/notes.md"
-          done
+          if node scripts/release.mjs verify 2>&1 | tee verify.txt; then
+            { printf '## 🔏 What was released\n\n'; sed 's/^/- /' verify.txt; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            { printf '## ❌ The release is out, but it did not pass its own check\n\n~~~~text\n'; tail -30 verify.txt; printf '~~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

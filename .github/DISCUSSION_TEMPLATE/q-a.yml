@@ -1,0 +1,20 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Each plugin's README covers installing and using it. When your question is answered, mark the reply that solved it.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin and version
+      description: "`claude plugin list` shows both."

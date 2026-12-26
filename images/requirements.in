@@ -1,0 +1,5 @@
+# Pinned, so that the pictures come out the same. After a change:
+# uv pip compile --universal --python-version 3.14 --generate-hashes --no-header requirements.in -o requirements.txt
+brotli==1.2.1
+fonttools==4.69.1
+uharfbuzz==0.57.0

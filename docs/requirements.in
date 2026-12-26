@@ -1,0 +1,5 @@
+# After a change: uv pip compile --universal --python-version 3.14 --generate-hashes --no-header requirements.in -o requirements.txt
+furo
+myst-parser
+sphinx
+sphinx-copybutton
